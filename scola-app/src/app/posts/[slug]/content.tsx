@@ -160,7 +160,7 @@ export default function PostContent({ post }: { post: Post }) {
       <ArticleWrap>
         <Body>
           {post.body ? (
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{post.body}</ReactMarkdown>
+            <ReactMarkdown remarkPlugins={[[remarkGfm, { singleTilde: false }]]}>{post.body}</ReactMarkdown>
           ) : (
             <p style={{ color: '#9E9E9E', textAlign: 'center', padding: '40px 0' }}>내용이 없습니다.</p>
           )}
