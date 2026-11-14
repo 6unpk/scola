@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, Suspense } from 'react';
+import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Star, MapPin, Clock, SlidersHorizontal, X, ChevronDown, ChevronUp } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
@@ -52,6 +52,7 @@ function SearchContent() {
   const searchParams = useSearchParams();
 
   const [query, setQuery] = useState(searchParams.get('q') ?? '');
+  const logNextSearch = useRef(Boolean(searchParams.get('q')));
   const initialCategory = searchParams.get('category');
   const [category, setCategory] = useState<string[]>(initialCategory ? [initialCategory] : []);
   const [region, setRegion] = useState<string[]>([]);
@@ -78,6 +79,8 @@ function SearchContent() {
     try {
       const params: Record<string, string | string[]> = { page: String(page), per: '9', sort };
       if (query)          params.q         = query;
+      if (query && logNextSearch.current) params.log = '1';
+      logNextSearch.current = false;
       if (category.length) params.category = category;
       if (region.length)   params.region   = region;
       if (subregion.length) params.subregion = subregion;
@@ -145,6 +148,11 @@ function SearchContent() {
             placeholder="사우나, 찜질방, 지역 검색..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' || e.nativeEvent.isComposing || !query.trim()) return;
+              logNextSearch.current = true;
+              fetchPlaces();
+            }}
           />
           <ResultCount>
             총 <strong style={{ color: 'white' }}>{meta.total.toLocaleString()}개</strong>의 결과

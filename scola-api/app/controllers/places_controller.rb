@@ -119,7 +119,7 @@ class PlacesController < ApplicationController
     per   = (params[:per] || 20).to_i.clamp(1, 100)
     page  = (params[:page] || 1).to_i.clamp(1, Float::INFINITY)
     places = scope.limit(per).offset((page - 1) * per)
-    record_search(total) if page == 1 && params[:q].present? && SEARCH_FILTER_PARAMS.none? { |key| params[key].present? }
+    record_search(total) if params[:log] == '1' && page == 1 && params[:q].present? && SEARCH_FILTER_PARAMS.none? { |key| params[key].present? }
 
     render json: {
       status: { code: 200 },
