@@ -601,9 +601,9 @@ export default function AboutPage({ placeCount, sample }: { placeCount: number |
           <SmallTitle>장소 정보 수정/제보</SmallTitle>
           <SmallDesc>정보가 틀렸거나 새로 생긴 곳이 있다면 인스타그램 DM으로 알려주세요.</SmallDesc>
         </SmallCard>
-        <SmallCard href="/b2b-event">
+        <SmallCard href="/partners">
           <SmallTitle>제휴 문의</SmallTitle>
-          <SmallDesc>사우나, 찜질방 운영자이신가요? 제휴 신청서를 남겨주세요.</SmallDesc>
+          <SmallDesc>사우나, 찜질방 운영자이신가요? 제휴 안내를 확인해 주세요.</SmallDesc>
         </SmallCard>
       </SmallRow>
 

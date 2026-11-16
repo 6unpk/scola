@@ -76,8 +76,30 @@ export async function generateMetadata(
   };
 }
 
-function buildJsonLd(place: Place, id: string) {
+type ScolaReview = { body: string | null; rating: number | null; created_at: string; user: { nickname: string } | null; author_name: string | null };
+
+async function fetchReviews(id: string): Promise<ScolaReview[]> {
+  try {
+    const res = await fetch(`${API_BASE}/places/${id}/reviews`, { next: { revalidate: 3600 } });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return data.data ?? [];
+  } catch {
+    return [];
+  }
+}
+
+function buildJsonLd(place: Place, id: string, reviews: ScolaReview[]) {
   const addr = place.road_address ?? place.address ?? '';
+  const review = reviews
+    .filter((r) => r.body && /[가-힣a-zA-Z]/.test(r.body))
+    .map((r) => ({
+      '@type': 'Review',
+      reviewBody: r.body,
+      datePublished: r.created_at.slice(0, 10),
+      author: { '@type': 'Person', name: r.user?.nickname ?? r.author_name ?? '스콜라 회원' },
+      ...(r.rating && { reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: 5 } }),
+    }));
   return {
     '@context': 'https://schema.org',
     '@type': 'LocalBusiness',
@@ -90,6 +112,7 @@ function buildJsonLd(place: Place, id: string) {
     geo: place.latitude && place.longitude
       ? { '@type': 'GeoCoordinates', latitude: place.latitude, longitude: place.longitude }
       : undefined,
+    review: review.length ? review : undefined,
   };
 }
 
@@ -99,11 +122,14 @@ export default async function PlaceDetailPage(
   const { id } = await params;
   const place = await fetchPlace(id);
   if (place === undefined) notFound();
-  const regionLinks = place ? await resolvePlaceLinks(place.road_address ?? place.address) : null;
+  const [regionLinks, reviews] = await Promise.all([
+    place ? resolvePlaceLinks(place.road_address ?? place.address) : null,
+    place ? fetchReviews(id) : [],
+  ]);
 
   return (
     <>
-      {place && <JsonLd data={buildJsonLd(place, id)} />}
+      {place && <JsonLd data={buildJsonLd(place, id, reviews)} />}
       <PlaceDetailClient place={place} regionLinks={regionLinks} />
     </>
   );

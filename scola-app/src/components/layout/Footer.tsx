@@ -28,7 +28,7 @@ const FooterInner = styled.div`
   margin: 0 auto;
   padding: 48px 20px 40px;
   display: grid;
-  grid-template-columns: 220px 1fr 1.5fr;
+  grid-template-columns: 220px 1fr 1fr 1.5fr;
   gap: 48px;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.md}) {
@@ -177,6 +177,15 @@ export default function Footer() {
                 <NavLink href={item.href}>{item.label}</NavLink>
               </li>
             ))}
+          </NavList>
+        </NavCol>
+
+        <NavCol>
+          <NavTitle>스콜라</NavTitle>
+          <NavList>
+            <li><NavLink href="/about">스콜라 소개</NavLink></li>
+            <li><NavLink href="https://www.instagram.com/scolakr" target="_blank" rel="noopener noreferrer">장소 제보</NavLink></li>
+            <li><NavLink href="/partners">제휴 문의</NavLink></li>
           </NavList>
         </NavCol>
 
