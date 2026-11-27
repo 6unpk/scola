@@ -130,7 +130,13 @@ class PlacesController < ApplicationController
     }
   end
 
-  # GET /places/subregions?region[]=서울  — 선택 시도의 시군구 목록(데이터 기반, 개수 포함)
+  # GET /places/exists?ids[]=...  : 주어진 naver_place_id 중 이미 DB에 있는 것 반환
+  def exists
+    ids = Array(params[:ids]).map(&:to_s).reject(&:blank?)
+    render json: { existing: Place.where(naver_place_id: ids).pluck(:naver_place_id) }
+  end
+
+  # GET /places/subregions?region[]=서울  : 선택 시도의 시군구 목록(데이터 기반, 개수 포함)
   def subregions
     regions = Array(params[:region]).reject(&:blank?)
     return render json: { data: [] } if regions.empty?
@@ -215,12 +221,6 @@ class PlacesController < ApplicationController
 
   private
 
-  def keyword_scope(scope, raw)
-    tokens = raw.to_s.gsub(/[ㄱ-ㅎㅏ-ㅣ]+/, " ").split.uniq
-    return scope if tokens.empty?
-
-    combined = tokens.reduce(scope) { |sc, t| sc.where(token_condition(t)) }
-    return combined if tokens.size == 1 || combined.exists?
   def distance_order(scope)
     lat = Float(params[:lat], exception: false)
     lng = Float(params[:lng], exception: false)
@@ -230,6 +230,12 @@ class PlacesController < ApplicationController
     scope.where.not(latitude: nil).order(Arel.sql(format("POWER(latitude - %.7f, 2) + POWER((longitude - %.7f) * %.7f, 2)", lat, lng, k)))
   end
 
+  def keyword_scope(scope, raw)
+    tokens = raw.to_s.gsub(/[ㄱ-ㅎㅏ-ㅣ]+/, " ").split.uniq
+    return scope if tokens.empty?
+
+    combined = tokens.reduce(scope) { |sc, t| sc.where(token_condition(t)) }
+    return combined if tokens.size == 1 || combined.exists?
 
     places = tokens.select { |t| location_token?(t) }
     return places.reduce(scope) { |sc, t| sc.where(token_condition(t)) } if places.any?
