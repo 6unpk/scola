@@ -2,11 +2,18 @@ class Place < ApplicationRecord
   has_many :reviews, dependent: :destroy
   has_many :place_suggestions, dependent: :destroy
   has_many :place_events, dependent: :destroy
+  has_many :bookmarks, dependent: :delete_all
 
   CATEGORIES = {
     "sauna" => "사우나", "bath" => "목욕탕", "jjimjilbang" => "찜질방", "spa" => "스파",
     "seshin" => "세신샵", "hotel" => "호텔", "waterpark" => "워터파크"
   }.freeze
+
+  MEMBER_FIELDS = %w[sauna_type room_count sauna_temp hot_bath_temp cold_bath_temp bath_types special_rooms amenities].freeze
+
+  def as_json(options = {})
+    super({ except: MEMBER_FIELDS }.merge(options || {}))
+  end
 
   def self.ransackable_attributes(auth_object = nil)
     %w[address admission_fee age_restriction amenities app_category bath_types

@@ -4,7 +4,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 export type TabParamList = {
   Home: undefined;
   Map: undefined;
-  Search: undefined;
+  Search: { q?: string; category?: string; region?: string; is_24hours?: boolean; focus?: number } | undefined;
   Posts: undefined;
   My: undefined;
 };

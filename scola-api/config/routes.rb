@@ -20,6 +20,10 @@ Rails.application.routes.draw do
 
   get 'reviews', to: 'api/v1/reviews#all'
   get 'api/v1/me/reviews', to: 'api/v1/reviews#mine'
+  get 'api/v1/me/bookmarks', to: 'api/v1/bookmarks#index'
+  put 'api/v1/me/bookmarks/:place_id', to: 'api/v1/bookmarks#create'
+  delete 'api/v1/me/bookmarks/:place_id', to: 'api/v1/bookmarks#destroy'
+  get 'places/:id/details', to: 'api/v1/place_details#show'
 
   # 조회수 증가
   post 'posts/:slug/view', to: 'posts#view'

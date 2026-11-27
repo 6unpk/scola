@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import {
   RiUserLine, RiMailLine, RiStarFill, RiMapPin2Line,
   RiCalendarLine, RiDeleteBin6Line, RiArrowLeftLine, RiArrowRightLine,
-  RiArrowDownSLine, RiLockPasswordLine, RiPencilLine,
+  RiArrowDownSLine, RiLockPasswordLine, RiPencilLine, RiHeart3Fill,
 } from '@remixicon/react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -38,6 +38,14 @@ interface Review {
   };
 }
 
+interface SavedPlace {
+  id: number;
+  name: string;
+  thumbnail: string | null;
+  road_address: string | null;
+  address: string | null;
+}
+
 interface Meta { total: number; total_pages: number; page: number; }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -49,6 +57,7 @@ export default function MyPage() {
   const [meta, setMeta] = useState<Meta>({ total: 0, total_pages: 1, page: 1 });
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [saved, setSaved] = useState<SavedPlace[] | null>(null);
 
   const [nameOpen, setNameOpen] = useState(false);
   const [nameValue, setNameValue] = useState('');
@@ -79,6 +88,16 @@ export default function MyPage() {
   }, [page, token]);
 
   useEffect(() => { fetchReviews(); }, [fetchReviews]);
+
+  useEffect(() => {
+    if (!token) return;
+    api.get('/api/v1/me/bookmarks').then((res) => setSaved(res.data.data)).catch(() => setSaved([]));
+  }, [token]);
+
+  const handleUnsave = async (placeId: number) => {
+    await api.delete(`/api/v1/me/bookmarks/${placeId}`);
+    setSaved((list) => (list ?? []).filter((p) => p.id !== placeId));
+  };
 
   const handleDelete = async (placeId: number, reviewId: number) => {
     if (!confirm('후기를 삭제할까요?')) return;
@@ -121,7 +140,7 @@ export default function MyPage() {
   const formatDate = (iso: string) =>
     new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
 
-  const thumb = (place: Review['place']) =>
+  const thumb = (place: { thumbnail: string | null }) =>
     place.thumbnail ?? '/place-placeholder.svg';
 
   if (!token) return null;
@@ -209,6 +228,49 @@ export default function MyPage() {
             )}
           </AccordionRow>
         </Card>
+
+        <div>
+          <SectionLabel>
+            저장한 곳
+            {saved && saved.length > 0 && <span>{saved.length}개</span>}
+          </SectionLabel>
+          {saved === null ? null : saved.length === 0 ? (
+            <EmptyState>
+              아직 저장한 곳이 없어요.<br />마음에 드는 곳을 저장해 두면 여기서 바로 찾을 수 있어요.
+            </EmptyState>
+          ) : (
+            <ReviewList>
+              {saved.map((p) => (
+                <ReviewCard key={p.id}>
+                  <PlaceThumb onClick={() => router.push(`/place/${p.id}`)}>
+                    <img
+                      src={thumb(p)}
+                      alt={p.name}
+                      onError={(e) => { (e.target as HTMLImageElement).src = '/place-placeholder.svg'; }}
+                    />
+                  </PlaceThumb>
+                  <ReviewContent>
+                    <ReviewTop>
+                      <div>
+                        <PlaceName onClick={() => router.push(`/place/${p.id}`)}>{p.name}</PlaceName>
+                        <PlaceAddr>
+                          <RiMapPin2Line size={11} />
+                          {p.road_address ?? p.address ?? ''}
+                        </PlaceAddr>
+                      </div>
+                    </ReviewTop>
+                    <ReviewFooter>
+                      <ReviewMeta />
+                      <DeleteBtn onClick={() => handleUnsave(p.id)}>
+                        <RiHeart3Fill size={12} />저장 취소
+                      </DeleteBtn>
+                    </ReviewFooter>
+                  </ReviewContent>
+                </ReviewCard>
+              ))}
+            </ReviewList>
+          )}
+        </div>
 
         {/* ── 내 후기 ── */}
         <div>

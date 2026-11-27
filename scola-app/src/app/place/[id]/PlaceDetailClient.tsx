@@ -16,8 +16,10 @@ import ReviewsSection from '@/components/place/ReviewsSection';
 import NearbyPlacesSection from '@/components/place/NearbyPlacesSection';
 import SuggestionModal from '@/components/place/SuggestionModal';
 import ShareButton from '@/components/place/ShareButton';
+import BookmarkButton from '@/components/place/BookmarkButton';
 import PlaceLocationMap from '@/components/place/PlaceLocationMap';
 import api from '@/lib/api';
+import { useAuthStore } from '@/store/authStore';
 import type { Place } from '@/types/place';
 import type { PlaceRegionLinks } from '@/lib/sigungu';
 import { CATEGORY_LABEL } from '@/data/categories';
@@ -38,6 +40,7 @@ const Hero = styled.div`width:100%;height:340px;overflow:hidden;background:${({t
 const HeroOverlay = styled.div`position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,0.1) 0%,rgba(0,0,0,0.65) 100%);`;
 const HeroContent = styled.div`position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:20px 28px;max-width:1100px;margin:0 auto;width:100%;left:50%;transform:translateX(-50%);`;
 const BackBtn = styled.button`display:flex;align-items:center;gap:6px;padding:8px 14px;background:rgba(0,0,0,0.45);border:1.5px solid rgba(255,255,255,0.25);border-radius:${({theme})=>theme.radius.full};color:white;font-size:13px;font-weight:600;cursor:pointer;backdrop-filter:blur(8px);align-self:flex-start;transition:background 0.15s;&:hover{background:rgba(0,0,0,0.65);}`;
+const HeroTop = styled.div`display:flex;justify-content:space-between;align-items:flex-start;gap:12px;`;
 const HeroMeta = styled.div`display:flex;flex-direction:column;gap:10px;`;
 const HeroName = styled.h1`font-size:30px;font-weight:800;color:white;line-height:1.2;text-shadow:0 2px 8px rgba(0,0,0,0.4);`;
 const HeroBadges = styled.div`display:flex;gap:6px;flex-wrap:wrap;`;
@@ -77,6 +80,10 @@ const RegionMoreLink = styled(Link)`display:flex;align-items:center;justify-cont
 const SuggestBtn = styled.button`margin-left:auto;display:inline-flex;align-items:center;gap:3px;padding:3px 9px;background:none;border:1px solid ${({theme})=>theme.colors.gray200};border-radius:${({theme})=>theme.radius.full};font-size:11px;font-weight:700;color:${({theme})=>theme.colors.gray500};cursor:pointer;letter-spacing:0;text-transform:none;&:hover{border-color:${({theme})=>theme.colors.primary};color:${({theme})=>theme.colors.primary};}`;
 const InfoSuggestCta = styled.button`width:100%;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;padding:10px;background:white;color:${({theme})=>theme.colors.gray700};border:1.5px solid ${({theme})=>theme.colors.gray300};border-radius:${({theme})=>theme.radius.md};font-size:13px;font-weight:700;cursor:pointer;&:hover{border-color:${({theme})=>theme.colors.dark};color:${({theme})=>theme.colors.dark};}`;
 const EmptyInfo = styled.div`display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px 12px;text-align:center;p{font-size:14px;color:${({theme})=>theme.colors.gray500};line-height:1.6;}`;
+const LockBody = styled.div`position:relative;`;
+const LockPreview = styled.div`filter:blur(5px);user-select:none;pointer-events:none;`;
+const LockOverlay = styled.div`position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;p{font-size:14px;font-weight:700;color:${({theme})=>theme.colors.dark};line-height:1.6;}`;
+const LockBtn = styled(Link)`display:inline-flex;align-items:center;gap:6px;padding:9px 18px;background:${({theme})=>theme.colors.primary};color:#fff;border-radius:${({theme})=>theme.radius.full};font-size:13px;font-weight:800;text-decoration:none;&:hover{opacity:0.9;}`;
 const EmptyBtn = styled.button`display:inline-flex;align-items:center;gap:6px;padding:9px 18px;background:${({theme})=>theme.colors.primary};color:#fff;border:none;border-radius:${({theme})=>theme.radius.full};font-size:13px;font-weight:800;cursor:pointer;&:hover{opacity:0.9;}`;
 const SkeletonHero = styled.div`width:100%;height:340px;background:${({theme})=>theme.colors.gray200};`;
 const SkeletonBlock = styled.div<{$h?:string;$w?:string}>`height:${({$h})=>$h??'16px'};width:${({$w})=>$w??'100%'};border-radius:6px;background:${({theme})=>theme.colors.gray100};`;
@@ -133,6 +140,16 @@ export default function PlaceDetailClient({ place, regionLinks }: Props) {
   const [showNudge, setShowNudge] = useState(false);
   const [nudgeDismissed, setNudgeDismissed] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
+  const storedToken = useAuthStore((s) => s.token);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const token = mounted ? storedToken : null;
+  const [details, setDetails] = useState<Partial<Place> | null>(null);
+  useEffect(() => {
+    setDetails(null);
+    if (!token || !placeId) return;
+    api.get(`/places/${placeId}/details`).then((res) => setDetails(res.data.data)).catch(() => {});
+  }, [token, placeId]);
   useEffect(() => {
     const onScroll = () => setShowNudge(window.scrollY > 700);
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -152,16 +169,17 @@ export default function PlaceDetailClient({ place, regionLinks }: Props) {
     </PageWrap>
   );
 
+  const full: Place = details ? { ...place, ...details } : place;
   const track = (type: string) => api.post(`/places/${place.id}/events`, { event_type: type }).catch(() => {});
 
   const thumbSrc = place.thumbnail ?? '/place-placeholder.svg';
   const addr = place.road_address ?? place.address;
-  const hasBaths = (place.bath_types?.length ?? 0) > 0;
-  const hasSpecialRooms = (place.special_rooms?.length ?? 0) > 0;
-  const hasAmenities = (place.amenities?.length ?? 0) > 0;
+  const hasBaths = (full.bath_types?.length ?? 0) > 0;
+  const hasSpecialRooms = (full.special_rooms?.length ?? 0) > 0;
+  const hasAmenities = (full.amenities?.length ?? 0) > 0;
   const hasPriceTiers = place.price_tiers && Object.keys(place.price_tiers).length > 0;
-  const hasSaunaSpec = place.sauna_type || place.sauna_temp || place.hot_bath_temp || place.cold_bath_temp || place.room_count;
-  const hasFacilityData = AMENITY_DEFS.some((d) => getStatus(place, d) !== 'unknown');
+  const hasSaunaSpec = full.sauna_type || full.sauna_temp || full.hot_bath_temp || full.cold_bath_temp || full.room_count;
+  const hasFacilityData = AMENITY_DEFS.some((d) => getStatus(full, d) !== 'unknown');
 
   const profile = place.place_profile;
   const revSummary = place.review_summary;
@@ -177,7 +195,10 @@ export default function PlaceDetailClient({ place, regionLinks }: Props) {
           onError={(e) => { (e.target as HTMLImageElement).src = '/place-placeholder.svg'; }} />
         <HeroOverlay />
         <HeroContent>
-          <BackBtn onClick={() => router.back()}><RiArrowLeftLine size={14} /> 목록으로</BackBtn>
+          <HeroTop>
+            <BackBtn onClick={() => router.back()}><RiArrowLeftLine size={14} /> 목록으로</BackBtn>
+            <BookmarkButton placeId={place.id} loggedIn={!!token} initial={!!details?.bookmarked} />
+          </HeroTop>
           <HeroMeta>
             <HeroName>{place.name}</HeroName>
             <HeroBadges>
@@ -270,6 +291,26 @@ export default function PlaceDetailClient({ place, regionLinks }: Props) {
             </Card>
           )}
 
+          {mounted && !token && (
+            <Card>
+              <SectionTitle><RiTempHotLine size={14} /> 사우나 정보</SectionTitle>
+              <LockBody>
+                <LockPreview aria-hidden>
+                  <SpecRow><SpecLabel>사우나 온도</SpecLabel><SpecValue>90°C</SpecValue></SpecRow>
+                  <SpecRow><SpecLabel>온탕 온도</SpecLabel><SpecValue>41°C</SpecValue></SpecRow>
+                  <SpecRow><SpecLabel>냉탕 온도</SpecLabel><SpecValue>16°C</SpecValue></SpecRow>
+                  <SpecRow><SpecLabel>탕 종류</SpecLabel><SpecValue>온탕, 열탕, 냉탕</SpecValue></SpecRow>
+                </LockPreview>
+                <LockOverlay>
+                  <p>탕 종류와 온도, 특수 시설, 편의시설은<br />로그인하면 볼 수 있어요.</p>
+                  <LockBtn href={`/login?redirect=/place/${place.id}`}>로그인하고 보기</LockBtn>
+                </LockOverlay>
+              </LockBody>
+            </Card>
+          )}
+
+          {token && details && (
+            <>
           {!hasSaunaSpec && (
             <Card>
               <SectionTitle><RiTempHotLine size={14} /> 사우나 정보</SectionTitle>
@@ -283,11 +324,11 @@ export default function PlaceDetailClient({ place, regionLinks }: Props) {
           {hasSaunaSpec && (
             <Card>
               <SectionTitle><RiTempHotLine size={14} /> 사우나 정보<SuggestBtn onClick={() => setSuggestOpen(true)}><RiPencilLine size={12} /> 제보</SuggestBtn></SectionTitle>
-              {place.sauna_type && <SpecRow><SpecLabel>종류</SpecLabel><SpecValue>{place.sauna_type}</SpecValue></SpecRow>}
-              {place.room_count && <SpecRow><SpecLabel>방 개수</SpecLabel><SpecValue>{place.room_count}개</SpecValue></SpecRow>}
-              {place.sauna_temp && <SpecRow><SpecLabel><RiFireLine size={14} color="#EF5350" /> 사우나 온도</SpecLabel><SpecValue style={{color:'#C62828'}}>{place.sauna_temp}</SpecValue></SpecRow>}
-              {place.hot_bath_temp && <SpecRow><SpecLabel><RiDropLine size={14} color="#E57373" /> 온탕 온도</SpecLabel><SpecValue style={{color:'#E57373'}}>{place.hot_bath_temp}</SpecValue></SpecRow>}
-              {place.cold_bath_temp && <SpecRow><SpecLabel><RiSnowflakeLine size={14} color="#42A5F5" /> 냉탕 온도</SpecLabel><SpecValue style={{color:'#42A5F5'}}>{place.cold_bath_temp}</SpecValue></SpecRow>}
+              {full.sauna_type && <SpecRow><SpecLabel>종류</SpecLabel><SpecValue>{full.sauna_type}</SpecValue></SpecRow>}
+              {full.room_count && <SpecRow><SpecLabel>방 개수</SpecLabel><SpecValue>{full.room_count}개</SpecValue></SpecRow>}
+              {full.sauna_temp && <SpecRow><SpecLabel><RiFireLine size={14} color="#EF5350" /> 사우나 온도</SpecLabel><SpecValue style={{color:'#C62828'}}>{full.sauna_temp}</SpecValue></SpecRow>}
+              {full.hot_bath_temp && <SpecRow><SpecLabel><RiDropLine size={14} color="#E57373" /> 온탕 온도</SpecLabel><SpecValue style={{color:'#E57373'}}>{full.hot_bath_temp}</SpecValue></SpecRow>}
+              {full.cold_bath_temp && <SpecRow><SpecLabel><RiSnowflakeLine size={14} color="#42A5F5" /> 냉탕 온도</SpecLabel><SpecValue style={{color:'#42A5F5'}}>{full.cold_bath_temp}</SpecValue></SpecRow>}
             </Card>
           )}
 
@@ -295,15 +336,15 @@ export default function PlaceDetailClient({ place, regionLinks }: Props) {
             <Card>
               <SectionTitle><RiDropLine size={14} /> 탕 종류</SectionTitle>
               <TankGrid>
-                {place.bath_types.map((name) => {
+                {full.bath_types.map((name) => {
                   const color = BATH_COLORS[name] ?? '#9E9E9E';
                   return (
                     <TankCard key={name} $color={color}>
                       <TankTop $color={color} />
                       <TankBody>
                         <TankName>{name}</TankName>
-                        {(name === '냉탕' && place.cold_bath_temp) && <TempBig $color={color}>{place.cold_bath_temp.replace('°C','')}<TempUnit>°C</TempUnit></TempBig>}
-                        {((name === '온탕' || name === '열탕') && place.hot_bath_temp) && <TempBig $color={color}>{place.hot_bath_temp.replace('°C','')}<TempUnit>°C</TempUnit></TempBig>}
+                        {(name === '냉탕' && full.cold_bath_temp) && <TempBig $color={color}>{full.cold_bath_temp.replace('°C','')}<TempUnit>°C</TempUnit></TempBig>}
+                        {((name === '온탕' || name === '열탕') && full.hot_bath_temp) && <TempBig $color={color}>{full.hot_bath_temp.replace('°C','')}<TempUnit>°C</TempUnit></TempBig>}
                       </TankBody>
                     </TankCard>
                   );
@@ -316,7 +357,7 @@ export default function PlaceDetailClient({ place, regionLinks }: Props) {
             <Card>
               <SectionTitle><RiFireLine size={14} /> 특수 시설</SectionTitle>
               <TankGrid>
-                {place.special_rooms.map((name) => {
+                {full.special_rooms.map((name) => {
                   const color = SPECIAL_COLORS[name] ?? '#9E9E9E';
                   return (
                     <TankCard key={name} $color={color}>
@@ -334,7 +375,7 @@ export default function PlaceDetailClient({ place, regionLinks }: Props) {
               <SectionTitle>편의시설<SuggestBtn onClick={() => setSuggestOpen(true)}><RiPencilLine size={12} /> 제보</SuggestBtn></SectionTitle>
               <AmenityGrid>
                 {AMENITY_DEFS.map((def) => {
-                  const status = getStatus(place, def);
+                  const status = getStatus(full, def);
                   return (
                     <AmenityRow key={def.label} $status={status}>
                       <span>{def.label}</span>
@@ -344,7 +385,7 @@ export default function PlaceDetailClient({ place, regionLinks }: Props) {
                     </AmenityRow>
                   );
                 })}
-                {(place.amenities ?? []).filter((a) => !AMENITY_DEFS.some((d) => d.label === a)).map((a) => (
+                {(full.amenities ?? []).filter((a) => !AMENITY_DEFS.some((d) => d.label === a)).map((a) => (
                   <AmenityRow key={a} $status="yes">
                     <span>{a}</span>
                     <AmenityStatus $status="yes"><RiCheckLine size={15} /></AmenityStatus>
@@ -352,6 +393,8 @@ export default function PlaceDetailClient({ place, regionLinks }: Props) {
                 ))}
               </AmenityGrid>
             </Card>
+          )}
+            </>
           )}
 
           {hasRevSummary && (
@@ -475,7 +518,7 @@ export default function PlaceDetailClient({ place, regionLinks }: Props) {
         </NudgeBar>
       )}
 
-      <SuggestionModal place={place} open={suggestOpen} onClose={() => setSuggestOpen(false)} />
+      <SuggestionModal place={full} open={suggestOpen} onClose={() => setSuggestOpen(false)} />
 
       <Footer />
     </PageWrap>

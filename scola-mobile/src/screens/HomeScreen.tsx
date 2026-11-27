@@ -1,21 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator, FlatList, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View,
+  ActivityIndicator, FlatList, Image, type ImageSourcePropType, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { fetchDailyPlaces, fetchRecentPosts, type Place, type Post } from '../api';
+import { fetchDailyPlaces, fetchPlaces, fetchRecentPosts, type Place, type Post, type SearchPlace } from '../api';
 import { CATEGORY_LABEL, REGIONS, colors, radius } from '../config';
-import { formatDistance, useNearby, type NearbyPlace } from '../useNearby';
-import type { RootNavigation } from '../navigation';
+import { useLocation } from '../useLocation';
+import { useAuth } from '../auth';
+import { refreshBookmarks, useBookmarks } from '../bookmarks';
+import PlaceRow from '../components/PlaceRow';
+import type { RootNavigation, TabParamList } from '../navigation';
 
-const QUICK: { label: string; icon: keyof typeof Ionicons.glyphMap; path: string }[] = [
-  { label: '사우나', icon: 'flame-outline', path: '/search?category=sauna' },
-  { label: '찜질방', icon: 'bed-outline', path: '/search?category=jjimjilbang' },
-  { label: '목욕탕', icon: 'water-outline', path: '/search?category=bath' },
-  { label: '스파', icon: 'sparkles-outline', path: '/search?category=spa' },
-  { label: '24시간', icon: 'time-outline', path: '/search?is_24hours=true' },
+const QUICK: { label: string; image: ImageSourcePropType; params: TabParamList['Search'] }[] = [
+  { label: '사우나', image: require('../../assets/splash/gauge.png'), params: { category: 'sauna' } },
+  { label: '찜질방', image: require('../../assets/splash/egg.png'), params: { category: 'jjimjilbang' } },
+  { label: '목욕탕', image: require('../../assets/splash/bucket.png'), params: { category: 'bath' } },
+  { label: '스파', image: require('../../assets/splash/towel.png'), params: { category: 'spa' } },
+  { label: '24시간', image: require('../../assets/splash/hourglass.png'), params: { is_24hours: true } },
 ];
 
 function categoryTags(cats: string[] | undefined) {
@@ -29,10 +32,15 @@ function shortAddress(addr: string | null | undefined) {
 export default function HomeScreen() {
   const nav = useNavigation<RootNavigation>();
   const insets = useSafeAreaInsets();
-  const nearby = useNearby();
+  const location = useLocation();
+  const [nearby, setNearby] = useState<SearchPlace[]>([]);
   const [places, setPlaces] = useState<Place[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+
+  const auth = useAuth();
+  const saved = useBookmarks().places;
+  useFocusEffect(useCallback(() => { refreshBookmarks(); }, []));
 
   const load = useCallback(async () => {
     const [p, q] = await Promise.allSettled([fetchDailyPlaces(), fetchRecentPosts()]);
@@ -42,18 +50,27 @@ export default function HomeScreen() {
 
   useEffect(() => { load(); }, [load]);
 
+  const coords = location.coords;
+  useEffect(() => {
+    if (!coords) return;
+    fetchPlaces({ sort: 'distance', lat: coords.latitude, lng: coords.longitude, page: 1 })
+      .then((res) => setNearby(res.data.slice(0, 5)))
+      .catch(() => {});
+  }, [coords]);
+
   const onRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([load(), nearby.status === 'ready' ? nearby.refresh() : Promise.resolve()]);
+    await Promise.all([load(), refreshBookmarks(), location.status === 'ready' ? location.refresh() : Promise.resolve()]);
     setRefreshing(false);
   };
 
   const openWeb = (path: string, title: string) => nav.navigate('Web', { path, title });
   const openMap = () => nav.navigate('Tabs', { screen: 'Map' });
+  const openSearch = (params: TabParamList['Search'] = {}) => nav.navigate('Tabs', { screen: 'Search', params });
 
   const locationLabel =
-    nearby.status === 'ready' && nearby.label ? nearby.label
-    : nearby.status === 'locating' ? '위치 확인 중'
+    location.status === 'ready' && location.label ? location.label
+    : location.status === 'locating' ? '위치 확인 중'
     : '내 위치 설정';
 
   return (
@@ -61,14 +78,14 @@ export default function HomeScreen() {
       <View style={[styles.topBar, { paddingTop: insets.top }]}>
         <View style={styles.topRow}>
           <Image source={require('../../assets/logo.png')} style={styles.logo} resizeMode="contain" />
-          <Pressable style={styles.locationPill} onPress={nearby.status === 'ready' ? openMap : nearby.request}>
+          <Pressable style={styles.locationPill} onPress={location.status === 'ready' ? openMap : location.request}>
             <Ionicons name="navigate" size={13} color={colors.white} />
             <Text style={styles.locationText} numberOfLines={1}>{locationLabel}</Text>
           </Pressable>
         </View>
-        <Pressable style={styles.search} onPress={() => openWeb('/search', '장소 찾기')}>
+        <Pressable style={styles.search} onPress={() => openSearch({ focus: Date.now() })}>
           <Ionicons name="search" size={16} color={colors.gray500} />
-          <Text style={styles.searchHint}>지역, 시설명, 불한증막, 노천탕</Text>
+          <Text style={styles.searchHint}>지역, 역 이름, 시설명</Text>
         </Pressable>
       </View>
 
@@ -76,26 +93,52 @@ export default function HomeScreen() {
         contentContainerStyle={{ paddingBottom: 32 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
       >
+        {auth && (
+          <Section
+            title={auth.user?.nickname ? `${auth.user.nickname}님이 저장한 곳` : '저장한 곳'}
+            onMore={saved.length > 0 ? () => openWeb('/mypage', '내 정보') : undefined}
+          >
+            {saved.length > 0 ? (
+              <FlatList
+                horizontal
+                data={saved}
+                keyExtractor={(p) => String(p.id)}
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.hList}
+                renderItem={({ item }) => <PlaceCard place={item} onPress={() => openWeb(`/place/${item.id}`, item.name)} />}
+              />
+            ) : (
+              <View style={styles.cta}>
+                <Ionicons name="heart-outline" size={22} color={colors.primary} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.ctaTitle}>마음에 드는 곳을 저장해 보세요</Text>
+                  <Text style={styles.ctaSub}>장소 화면의 저장하기를 누르면 여기에 먼저 보여요</Text>
+                </View>
+              </View>
+            )}
+          </Section>
+        )}
+
         <View style={styles.quickRow}>
           {QUICK.map((q) => (
-            <Pressable key={q.label} style={styles.quick} onPress={() => openWeb(q.path, q.label)}>
-              <View style={styles.quickIcon}><Ionicons name={q.icon} size={22} color={colors.primary} /></View>
+            <Pressable key={q.label} style={styles.quick} onPress={() => openSearch(q.params)}>
+              <View style={styles.quickIcon}><Image source={q.image} style={styles.quickImage} resizeMode="contain" /></View>
               <Text style={styles.quickLabel}>{q.label}</Text>
             </Pressable>
           ))}
         </View>
 
-        <Section title="내 주변" onMore={nearby.status === 'ready' ? openMap : undefined} moreLabel="지도에서 보기">
-          {nearby.status === 'ready' ? (
+        <Section title="내 주변" onMore={location.status === 'ready' ? () => openSearch() : undefined} moreLabel="더 보기">
+          {location.status === 'ready' && nearby.length > 0 ? (
             <View style={styles.list}>
-              {nearby.places.map((p, i) => (
-                <NearbyRow key={p.id} place={p} last={i === nearby.places.length - 1} onPress={() => openWeb(`/place/${p.id}`, p.name)} />
+              {nearby.map((p) => (
+                <PlaceRow key={p.id} place={p} coords={coords} onPress={() => openWeb(`/place/${p.id}`, p.name)} />
               ))}
             </View>
-          ) : nearby.status === 'locating' ? (
+          ) : location.status === 'locating' || location.status === 'ready' ? (
             <View style={styles.cta}><ActivityIndicator color={colors.primary} /></View>
           ) : (
-            <Pressable style={styles.cta} onPress={nearby.request}>
+            <Pressable style={styles.cta} onPress={location.request}>
               <Ionicons name="locate" size={22} color={colors.primary} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.ctaTitle}>위치를 허용하면 가까운 사우나부터 보여드려요</Text>
@@ -106,7 +149,7 @@ export default function HomeScreen() {
           )}
         </Section>
 
-        <Section title="이번 주 추천" onMore={() => openWeb('/search', '장소 찾기')}>
+        <Section title="이번 주 추천" onMore={() => openSearch()}>
           <FlatList
             horizontal
             data={places}
@@ -136,7 +179,7 @@ export default function HomeScreen() {
         <Section title="지역별 보기">
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
             {REGIONS.map((r) => (
-              <Pressable key={r.slug} style={styles.chip} onPress={() => openWeb(`/sauna/${r.slug}`, `${r.name} 사우나, 찜질방`)}>
+              <Pressable key={r.slug} style={styles.chip} onPress={() => openSearch({ region: r.name })}>
                 <Text style={styles.chipText}>{r.name}</Text>
               </Pressable>
             ))}
@@ -153,24 +196,6 @@ export default function HomeScreen() {
         </Pressable>
       </ScrollView>
     </View>
-  );
-}
-
-function NearbyRow({ place, last, onPress }: { place: NearbyPlace; last: boolean; onPress: () => void }) {
-  return (
-    <Pressable style={[styles.row, !last && styles.rowDivider]} onPress={onPress}>
-      <Image source={{ uri: place.thumbnail ?? undefined }} style={styles.rowThumb} />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={styles.rowName} numberOfLines={1}>{place.name}</Text>
-        <Text style={styles.rowSub} numberOfLines={1}>{shortAddress(place.road_address)}</Text>
-        <View style={styles.tags}>
-          {categoryTags(place.app_category).map((t) => (
-            <View key={t} style={styles.tag}><Text style={styles.tagText}>{t}</Text></View>
-          ))}
-        </View>
-      </View>
-      <Text style={styles.distance}>{formatDistance(place.distanceKm)}</Text>
-    </Pressable>
   );
 }
 
@@ -225,13 +250,14 @@ const styles = StyleSheet.create({
   },
   searchHint: { fontSize: 14, color: colors.gray500 },
 
-  quickRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 20 },
-  quick: { alignItems: 'center', gap: 6, width: 56 },
+  quickRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 20 },
+  quick: { alignItems: 'center', gap: 6, width: 64 },
   quickIcon: {
-    width: 52, height: 52, borderRadius: radius.lg, backgroundColor: colors.white,
-    borderWidth: 2, borderColor: colors.dark, alignItems: 'center', justifyContent: 'center',
+    width: 58, height: 58, borderRadius: radius.lg, backgroundColor: colors.white,
+    borderWidth: 1, borderColor: colors.gray100, alignItems: 'center', justifyContent: 'center',
   },
-  quickLabel: { fontSize: 12, fontWeight: '600', color: colors.dark },
+  quickImage: { width: 40, height: 40 },
+  quickLabel: { fontSize: 12, fontWeight: '700', color: colors.dark },
 
   section: { paddingTop: 28 },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, marginBottom: 12 },
@@ -240,35 +266,30 @@ const styles = StyleSheet.create({
   moreText: { fontSize: 13, fontWeight: '600', color: colors.primary },
   hList: { paddingHorizontal: 20, gap: 12 },
 
-  list: { marginHorizontal: 20, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.dark, borderRadius: radius.lg, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
-  rowDivider: { borderBottomWidth: 1, borderBottomColor: colors.gray100 },
-  rowThumb: { width: 60, height: 60, borderRadius: radius.md, backgroundColor: colors.gray100 },
-  rowName: { fontSize: 15, fontWeight: '800', color: colors.dark },
+  list: { marginHorizontal: 20, gap: 10 },
   rowSub: { fontSize: 12, color: colors.gray500, marginTop: 2 },
-  distance: { fontSize: 13, fontWeight: '700', color: colors.primary },
   cta: {
     marginHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16,
-    backgroundColor: colors.white, borderWidth: 2, borderColor: colors.dark, borderRadius: radius.lg, minHeight: 72,
+    backgroundColor: colors.white, borderWidth: 1, borderColor: colors.gray100, borderRadius: radius.lg, minHeight: 72,
   },
   ctaTitle: { fontSize: 14, fontWeight: '700', color: colors.dark },
   ctaSub: { fontSize: 12, color: colors.gray500, marginTop: 2 },
 
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 6 },
-  tag: { paddingHorizontal: 8, paddingVertical: 2, backgroundColor: colors.primaryLight, borderWidth: 1.5, borderColor: colors.primary, borderRadius: radius.full },
+  tag: { paddingHorizontal: 8, paddingVertical: 2, backgroundColor: colors.primaryLight, borderRadius: radius.full },
   tagText: { fontSize: 11, fontWeight: '600', color: colors.primary },
 
-  card: { width: 200, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.dark, borderRadius: radius.lg, overflow: 'hidden' },
-  cardThumb: { height: 118, backgroundColor: colors.gray100, borderBottomWidth: 2, borderBottomColor: colors.dark },
+  card: { width: 200, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.gray100, borderRadius: radius.lg, overflow: 'hidden' },
+  cardThumb: { height: 118, backgroundColor: colors.gray100 },
   cardBody: { padding: 12 },
   cardName: { fontSize: 15, fontWeight: '800', color: colors.dark },
 
   postCard: { width: 220 },
-  postThumb: { width: 220, height: 124, borderRadius: radius.lg, borderWidth: 2, borderColor: colors.dark, backgroundColor: colors.gray100 },
+  postThumb: { width: 220, height: 124, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.gray100, backgroundColor: colors.gray100 },
   postTitle: { marginTop: 8, fontSize: 14, fontWeight: '700', color: colors.dark, lineHeight: 20 },
 
   chips: { paddingHorizontal: 20, gap: 8 },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.full, backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.dark },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.full, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.gray200 },
   chipText: { fontSize: 13, fontWeight: '600', color: colors.dark },
 
   guide: {

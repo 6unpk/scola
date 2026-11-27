@@ -3,12 +3,19 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
+import * as SplashScreen from 'expo-splash-screen';
 import { Ionicons } from '@expo/vector-icons';
 import HomeScreen from './src/screens/HomeScreen';
 import WebScreen from './src/screens/WebScreen';
 import WebTabScreen from './src/screens/WebTabScreen';
+import SearchScreen from './src/screens/SearchScreen';
+import MyScreen from './src/screens/MyScreen';
+import IntroSplash from './src/components/IntroSplash';
 import { colors } from './src/config';
 import type { RootStackParamList, TabParamList } from './src/navigation';
+
+SplashScreen.preventAutoHideAsync();
 
 const Tab = createBottomTabNavigator<TabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -16,9 +23,9 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 const TABS: { name: keyof TabParamList; label: string; icon: keyof typeof Ionicons.glyphMap; path?: string }[] = [
   { name: 'Home', label: '홈', icon: 'home' },
   { name: 'Map', label: '지도', icon: 'map', path: '/map' },
-  { name: 'Search', label: '검색', icon: 'search', path: '/search' },
+  { name: 'Search', label: '찾기', icon: 'search' },
   { name: 'Posts', label: '매거진', icon: 'book', path: '/posts' },
-  { name: 'My', label: '내 정보', icon: 'person', path: '/mypage' },
+  { name: 'My', label: '내 정보', icon: 'person' },
 ];
 
 function Tabs() {
@@ -40,7 +47,12 @@ function Tabs() {
             tabBarIcon: ({ color, size }) => <Ionicons name={t.icon} size={size} color={color} />,
           }}
         >
-          {() => (t.path ? <WebTabScreen path={t.path} /> : <HomeScreen />)}
+          {() => {
+            if (t.path) return <WebTabScreen path={t.path} />;
+            if (t.name === 'Search') return <SearchScreen />;
+            if (t.name === 'My') return <MyScreen />;
+            return <HomeScreen />;
+          }}
         </Tab.Screen>
       ))}
     </Tab.Navigator>
@@ -48,6 +60,7 @@ function Tabs() {
 }
 
 export default function App() {
+  const [intro, setIntro] = useState(true);
   return (
     <SafeAreaProvider>
       <NavigationContainer>
@@ -62,6 +75,7 @@ export default function App() {
           </Stack.Screen>
         </Stack.Navigator>
       </NavigationContainer>
+      {intro && <IntroSplash onDone={() => setIntro(false)} />}
     </SafeAreaProvider>
   );
 }

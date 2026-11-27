@@ -112,6 +112,8 @@ class PlacesController < ApplicationController
             when "recent"    then scope.order(created_at: :desc)
             when "name"      then scope.order(name: :asc)
             when "daily"     then scope.order(Arel.sql("md5(naver_place_id || CURRENT_DATE::text)"))
+            when "reviews"   then scope.order(Arel.sql("visitor_review_count DESC NULLS LAST"), :id)
+            when "distance"  then distance_order(scope) || scope.order(recommend_score)
             else                  scope.order(recommend_score)
             end
 
@@ -219,6 +221,15 @@ class PlacesController < ApplicationController
 
     combined = tokens.reduce(scope) { |sc, t| sc.where(token_condition(t)) }
     return combined if tokens.size == 1 || combined.exists?
+  def distance_order(scope)
+    lat = Float(params[:lat], exception: false)
+    lng = Float(params[:lng], exception: false)
+    return unless lat && lng
+
+    k = Math.cos(lat * Math::PI / 180)
+    scope.where.not(latitude: nil).order(Arel.sql(format("POWER(latitude - %.7f, 2) + POWER((longitude - %.7f) * %.7f, 2)", lat, lng, k)))
+  end
+
 
     places = tokens.select { |t| location_token?(t) }
     return places.reduce(scope) { |sc, t| sc.where(token_condition(t)) } if places.any?

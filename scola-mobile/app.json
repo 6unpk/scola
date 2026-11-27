@@ -37,7 +37,17 @@
         {
           "locationWhenInUsePermission": "내 주변 사우나, 찜질방을 지도에서 보여주기 위해 위치를 사용합니다."
         }
-      ]
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/logo.png",
+          "imageWidth": 220,
+          "backgroundColor": "#FBF6EC",
+          "resizeMode": "contain"
+        }
+      ],
+      "expo-secure-store"
     ]
   }
 }

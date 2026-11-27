@@ -8,6 +8,7 @@ class User < ApplicationRecord
   has_many :students, dependent: :destroy
   has_many :lessons, dependent: :destroy
   has_many :reviews, dependent: :destroy
+  has_many :bookmarks, dependent: :delete_all
 
   def self.ransackable_attributes(_auth_object = nil)
     %w[admin created_at email id name]

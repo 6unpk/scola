@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_11_03_000002) do
+ActiveRecord::Schema[7.2].define(version: 2026_11_27_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -39,6 +39,16 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_03_000002) do
     t.index ["lesson_id", "student_id", "date"], name: "index_attendances_on_lesson_id_and_student_id_and_date", unique: true
     t.index ["lesson_id"], name: "index_attendances_on_lesson_id"
     t.index ["student_id"], name: "index_attendances_on_student_id"
+  end
+
+  create_table "bookmarks", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "place_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["place_id"], name: "index_bookmarks_on_place_id"
+    t.index ["user_id", "place_id"], name: "index_bookmarks_on_user_id_and_place_id", unique: true
+    t.index ["user_id"], name: "index_bookmarks_on_user_id"
   end
 
   create_table "jwt_denylist", force: :cascade do |t|
@@ -240,6 +250,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_03_000002) do
 
   add_foreign_key "attendances", "lessons"
   add_foreign_key "attendances", "students"
+  add_foreign_key "bookmarks", "places"
+  add_foreign_key "bookmarks", "users"
   add_foreign_key "lesson_enrollments", "lessons"
   add_foreign_key "lesson_enrollments", "students"
   add_foreign_key "lessons", "users"

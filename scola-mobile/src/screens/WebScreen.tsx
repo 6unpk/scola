@@ -2,10 +2,15 @@ import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Linking, Platform, StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { APP_UA, WEB_BASE, colors } from '../config';
+import { AUTH_BRIDGE, syncFromWeb } from '../auth';
+
+const NO_ZOOM = `(function(){function fix(){var m=document.querySelector('meta[name=viewport]');var c='width=device-width, initial-scale=1, maximum-scale=1';if(m&&m.getAttribute('content')!==c)m.setAttribute('content',c)}fix();setInterval(fix,1000)})();`;
+const AUTH_PAGE = /^\/(login|register)/;
 
 export default function WebScreen({ path }: { path: string }) {
+  const nav = useNavigation();
   const ref = useRef<WebView>(null);
   const [canGoBack, setCanGoBack] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -37,6 +42,13 @@ export default function WebScreen({ path }: { path: string }) {
         onNavigationStateChange={(nav) => setCanGoBack(nav.canGoBack)}
         onLoadEnd={() => setLoading(false)}
         onShouldStartLoadWithRequest={onShouldStart}
+        injectedJavaScript={NO_ZOOM + AUTH_BRIDGE}
+        onMessage={(e) => {
+          try {
+            const msg = JSON.parse(e.nativeEvent.data);
+            if (msg.type === 'auth' && syncFromWeb(msg.value) && AUTH_PAGE.test(path) && nav.canGoBack()) nav.goBack();
+          } catch {}
+        }}
         setSupportMultipleWindows={false}
         geolocationEnabled
         allowsBackForwardNavigationGestures

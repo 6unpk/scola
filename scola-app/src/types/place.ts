@@ -10,6 +10,7 @@ export interface Place {
   homepage: string | null;
   description: string | null;
   thumbnail: string | null;
+  bookmarked?: boolean;
   longitude: number | null;
   latitude: number | null;
   business_hours: string | null;
