@@ -19,7 +19,8 @@ class Api::V1::RegistrationsController < Devise::RegistrationsController
           user: {
             id: user.id,
             email: user.email,
-            nickname: user.name
+            nickname: user.name,
+            avatar: user.avatar
           },
           token: token
         }
@@ -40,7 +41,8 @@ class Api::V1::RegistrationsController < Devise::RegistrationsController
           user: {
             id: current_user.id,
             email: current_user.email,
-            nickname: current_user.name
+            nickname: current_user.name,
+            avatar: current_user.avatar
           }
         }
       }

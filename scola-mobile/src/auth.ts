@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import * as SecureStore from 'expo-secure-store';
 
-export type AuthUser = { id: number; email: string; nickname: string };
+export type AuthUser = { id: number; email: string; nickname: string; avatar?: string | null };
 type Auth = { token: string; user: AuthUser | null } | null;
 
 const KEY = 'scola-auth';

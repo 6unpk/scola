@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  RiUserLine, RiMailLine, RiStarFill, RiMapPin2Line,
+  RiMailLine, RiStarFill, RiMapPin2Line,
   RiCalendarLine, RiDeleteBin6Line, RiArrowLeftLine, RiArrowRightLine,
   RiArrowDownSLine, RiLockPasswordLine, RiPencilLine, RiHeart3Fill, RiUserUnfollowLine,
 } from '@remixicon/react';
@@ -11,8 +11,9 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { useAuthStore } from '@/store/authStore';
 import api from '@/lib/api';
+import UserAvatar from '@/components/ui/UserAvatar';
 import {
-  Page, ProfileHeader, ProfileInner, Avatar, ProfileInfo, Nickname, EmailRow, LogoutBtn,
+  Page, ProfileHeader, ProfileInner, ProfileInfo, Nickname, EmailRow, LogoutBtn,
   Body, Card, CardHeader, AccordionRow, AccordionTrigger, AccordionBody,
   FieldGroup, FieldLabel, FieldInput, FormMsg, FormActions, PrimaryBtn, GhostBtn,
   SectionLabel, ReviewList, ReviewCard, PlaceThumb, ReviewContent, ReviewTop,
@@ -162,7 +163,7 @@ export default function MyPage() {
 
       <ProfileHeader>
         <ProfileInner>
-          <Avatar><RiUserLine size={28} /></Avatar>
+          <UserAvatar avatar={user?.avatar} size={64} />
           <ProfileInfo>
             <Nickname>{user?.nickname ?? '이름 없음'}</Nickname>
             <EmailRow><RiMailLine size={12} />{user?.email}</EmailRow>

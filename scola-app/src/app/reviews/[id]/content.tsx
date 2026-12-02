@@ -1,42 +1,29 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { RiArrowLeftSLine, RiChat3Line, RiHeart3Fill, RiHeart3Line, RiMore2Fill } from '@remixicon/react';
+import { RiStarFill, RiStarLine, RiThumbUpFill, RiThumbUpLine } from '@remixicon/react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import UserAvatar from '@/components/ui/UserAvatar';
 import Dialog, { DialogBody, DialogHeader, DialogTitle } from '@/components/ui/Dialog';
 import { useAuthStore } from '@/store/authStore';
 import {
   REPORT_REASONS, RULES, addComment, agreeToRules, blockUser, deleteComment, deletePost, errorCode, errorMessage,
-  fetchPost, report, setLike, timeAgo, type CommunityComment, type PostDetail,
+  fetchPost, fullDate, postTitle, report, setLike, type PostDetail,
 } from '@/lib/community';
-import { PostHead, StarRow } from '../parts';
 import {
-  Action, Actions, Author, Back, Body, Comment, CommentForm, Comments, Detail, Empty, Head, IconBtn, LoginPrompt, Menu,
-  PageWrap, Photos, PlaceCard, PrimaryBtn, ReasonList, RuleList, Skeleton, Tags, Text, Time,
+  BoardTitle, Body, Btn, BtnLink, CommentForm, CommentHead, CommentItem, CommentMeta, Content, LoginNotice, Missing,
+  PageWrap, Photos, PlaceBox, ReasonList, Recommend, RecommendBtn, RuleList, Tags, TextBtns, ViewActions, ViewBody,
+  ViewHead, ViewMeta, ViewTitle,
 } from '../styles';
 
-type MenuItem = { label: string; onClick: () => void };
-
-function MoreMenu({ items }: { items: MenuItem[] }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, [open]);
+function Stars({ value }: { value: number }) {
   return (
-    <div ref={ref} style={{ position: 'relative', marginLeft: 'auto' }}>
-      <IconBtn aria-label="더보기" onClick={() => setOpen((v) => !v)}><RiMore2Fill size={18} /></IconBtn>
-      {open && (
-        <Menu>
-          {items.map((i) => <button key={i.label} onClick={() => { setOpen(false); i.onClick(); }}>{i.label}</button>)}
-        </Menu>
-      )}
-    </div>
+    <span style={{ display: 'inline-flex', marginTop: 4 }}>
+      {[1, 2, 3, 4, 5].map((n) => (n <= value ? <RiStarFill key={n} size={14} color="#EAB308" /> : <RiStarLine key={n} size={14} color="#D1D5DB" />))}
+    </span>
   );
 }
 
@@ -52,18 +39,21 @@ export default function PostDetailPage({ id }: { id: number }) {
 
   const load = useCallback(async () => {
     try {
-      setPost(await fetchPost(id));
+      const data = await fetchPost(id);
+      if (data.category !== 'visit') setMissing(true);
+      else setPost(data);
     } catch {
       setMissing(true);
     }
   }, [id]);
 
-  useEffect(() => { load(); }, [load, token]);
+  useEffect(() => { load(); }, [load]);
 
-  const login = () => router.push(`/login?redirect=/reviews/${id}`);
   const loggedIn = () => !!useAuthStore.getState().token;
+  const login = () => router.push(`/login?redirect=/reviews/${id}`);
+  const guard = (fn: () => void) => () => (loggedIn() ? fn() : login());
 
-  const toggleLike = async () => {
+  const recommend = async () => {
     if (!post) return;
     if (!loggedIn()) return login();
     const on = !post.liked;
@@ -83,9 +73,9 @@ export default function PostDetailPage({ id }: { id: number }) {
     if (!body || !post) return;
     setSending(true);
     try {
-      await addComment(post.id, body);
+      const res = await addComment(post.id, body);
       setDraft('');
-      await load();
+      setPost((p) => p && { ...p, comments: [...p.comments, res.data.data] });
     } catch (err) {
       if (errorCode(err) === 'agreement_required') setAgreeing(true);
       else alert(errorMessage(err));
@@ -128,84 +118,110 @@ export default function PostDetailPage({ id }: { id: number }) {
     }
   };
 
-  const guard = (fn: () => void) => () => (loggedIn() ? fn() : login());
+  const removePost = async () => {
+    if (!post || !confirm('글을 삭제할까요? 삭제하면 되돌릴 수 없어요.')) return;
+    try { await deletePost(post.id); router.push('/reviews'); } catch (err) { alert(errorMessage(err)); }
+  };
 
-  const postMenu = (p: PostDetail): MenuItem[] => p.mine
-    ? [{
-      label: '글 삭제',
-      onClick: async () => {
-        if (!confirm('글을 삭제할까요? 삭제하면 되돌릴 수 없어요.')) return;
-        try { await deletePost(p.id); router.push('/reviews'); } catch (err) { alert(errorMessage(err)); }
-      },
-    }]
-    : [
-      { label: '글 신고', onClick: guard(() => setReporting({ type: 'post', id: p.id })) },
-      ...(p.author.id ? [{ label: '작성자 차단', onClick: guard(() => block(p.author.id, p.author.nickname)) }] : []),
-    ];
-
-  const commentMenu = (c: CommunityComment): MenuItem[] => c.mine
-    ? [{ label: '댓글 삭제', onClick: async () => { try { await deleteComment(c.id); load(); } catch (err) { alert(errorMessage(err)); } } }]
-    : [
-      { label: '댓글 신고', onClick: guard(() => setReporting({ type: 'comment', id: c.id })) },
-      { label: '작성자 차단', onClick: guard(() => block(c.author.id, c.author.nickname)) },
-    ];
+  const removeComment = async (commentId: number) => {
+    if (!confirm('댓글을 삭제할까요?')) return;
+    try {
+      await deleteComment(commentId);
+      setPost((p) => p && { ...p, comments: p.comments.filter((c) => c.id !== commentId) });
+    } catch (err) { alert(errorMessage(err)); }
+  };
 
   return (
     <PageWrap>
       <Navbar />
       <Body>
-        <Back href="/reviews"><RiArrowLeftSLine size={18} />커뮤니티</Back>
+        <BoardTitle><Link href="/reviews">다녀왔어요</Link></BoardTitle>
         {missing ? (
-          <Empty><strong>삭제됐거나 볼 수 없는 글이에요</strong></Empty>
+          <Missing>삭제됐거나 볼 수 없는 글이에요.<div style={{ marginTop: 16 }}><BtnLink href="/reviews">목록</BtnLink></div></Missing>
         ) : !post ? (
-          <Skeleton style={{ height: 240 }} />
+          <Missing>불러오는 중...</Missing>
         ) : (
           <>
-            <Detail>
-              <PostHead post={post}><MoreMenu items={postMenu(post)} /></PostHead>
-              {post.place && (
-                  <PlaceCard href={`/place/${post.place.id}`}>
-                    <img src={post.place.thumbnail ?? '/place-placeholder.svg'} alt="" />
-                    <div style={{ minWidth: 0 }}>
-                      <strong>{post.place.name}</strong>
-                      {post.place.address && <small>{post.place.address}</small>}
-                      {post.rating != null && <div style={{ marginTop: 4 }}><StarRow value={post.rating} /></div>}
-                    </div>
-                  </PlaceCard>
-              )}
-              {post.body && <Text style={{ fontSize: 16 }}>{post.body}</Text>}
-              {post.tags.length > 0 && <Tags>{post.tags.map((t) => <span key={t}>{t}</span>)}</Tags>}
-              {post.images.length > 0 && (
-                <Photos>{post.images.map((src) => <img key={src} src={src} alt="" loading="lazy" />)}</Photos>
-              )}
-              <Actions>
-                <Action $on={post.liked} onClick={toggleLike}>
-                  {post.liked ? <RiHeart3Fill size={19} /> : <RiHeart3Line size={19} />}좋아요 {post.likes_count}
-                </Action>
-                <Action as="span"><RiChat3Line size={18} />댓글 {post.comments.length}</Action>
-              </Actions>
-            </Detail>
+            <ViewHead>
+              <ViewTitle>{post.place && `[${post.place.name}] `}{postTitle(post)}</ViewTitle>
+              <ViewMeta>
+                <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><UserAvatar avatar={post.author.avatar} size={24} />{post.author.nickname ?? '알 수 없음'}</strong>
+                <span>{fullDate(post.created_at)}</span>
+                <span>조회 {post.views_count}</span>
+                <span>추천 {post.likes_count}</span>
+                <span>댓글 {post.comments.length}</span>
+              </ViewMeta>
+            </ViewHead>
 
-            <Comments>
-              {post.comments.map((c) => (
-                <Comment key={c.id}>
-                  <Head>
-                    <Author>{c.author.nickname ?? '알 수 없음'}</Author>
-                    <Time>{timeAgo(c.created_at)}</Time>
-                    {token && <MoreMenu items={commentMenu(c)} />}
-                  </Head>
-                  <p>{c.body}</p>
-                </Comment>
-              ))}
-              {token ? (
-                <CommentForm onSubmit={send}>
-                  <textarea value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="댓글을 남겨 보세요" maxLength={500} rows={1} />
-                  <button type="submit" disabled={!draft.trim() || sending}>등록</button>
-                </CommentForm>
-              ) : (
-                <LoginPrompt onClick={login}>로그인하고 댓글 남기기</LoginPrompt>
+            <ViewBody>
+              {post.place && (
+                <PlaceBox href={`/place/${post.place.id}`}>
+                  <img src={post.place.thumbnail ?? '/place-placeholder.svg'} alt="" />
+                  <div style={{ minWidth: 0 }}>
+                    <strong>{post.place.name}</strong>
+                    {post.place.address && <small>{post.place.address}</small>}
+                    {post.rating != null && <Stars value={post.rating} />}
+                  </div>
+                </PlaceBox>
               )}
-            </Comments>
+              {post.body && <Content>{post.body}</Content>}
+              {post.tags.length > 0 && <Tags>{post.tags.map((t) => <span key={t}>{t}</span>)}</Tags>}
+              {post.images.length > 0 && <Photos>{post.images.map((src) => <img key={src} src={src} alt="" loading="lazy" />)}</Photos>}
+              <Recommend>
+                <RecommendBtn $on={post.liked} onClick={recommend}>
+                  {post.liked ? <RiThumbUpFill size={20} /> : <RiThumbUpLine size={20} />}
+                  추천 {post.likes_count}
+                </RecommendBtn>
+              </Recommend>
+            </ViewBody>
+
+            <ViewActions>
+              <BtnLink href="/reviews">목록</BtnLink>
+              <TextBtns>
+                {post.mine ? (
+                  <button onClick={removePost}>삭제</button>
+                ) : (
+                  <>
+                    <button onClick={guard(() => setReporting({ type: 'post', id: post.id }))}>신고</button>
+                    {post.author.id && <button onClick={guard(() => block(post.author.id, post.author.nickname))}>작성자 차단</button>}
+                  </>
+                )}
+              </TextBtns>
+            </ViewActions>
+
+            <CommentHead>댓글 <span>{post.comments.length}</span></CommentHead>
+            {post.comments.map((c) => (
+              <CommentItem key={c.id}>
+                <CommentMeta>
+                  <UserAvatar avatar={c.author.avatar} size={28} />
+                  <strong>{c.author.nickname ?? '알 수 없음'}</strong>
+                  <span>{fullDate(c.created_at)}</span>
+                  <TextBtns>
+                    {c.mine ? (
+                      <button onClick={() => removeComment(c.id)}>삭제</button>
+                    ) : (
+                      <>
+                        <button onClick={guard(() => setReporting({ type: 'comment', id: c.id }))}>신고</button>
+                        <button onClick={guard(() => block(c.author.id, c.author.nickname))}>차단</button>
+                      </>
+                    )}
+                  </TextBtns>
+                </CommentMeta>
+                <p>{c.body}</p>
+              </CommentItem>
+            ))}
+
+            {token ? (
+              <CommentForm onSubmit={send}>
+                <textarea value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="댓글을 입력해 주세요" maxLength={500} />
+                <div>
+                  <span>{draft.length}/500</span>
+                  <Btn $primary type="submit" disabled={!draft.trim() || sending}>댓글 등록</Btn>
+                </div>
+              </CommentForm>
+            ) : (
+              <LoginNotice onClick={login}>댓글을 쓰려면 <strong>로그인</strong>해 주세요.</LoginNotice>
+            )}
           </>
         )}
       </Body>
@@ -223,7 +239,7 @@ export default function PostDetailPage({ id }: { id: number }) {
         <DialogBody>
           <p style={{ fontSize: 13, color: '#757575', marginBottom: 12 }}>댓글을 쓰려면 아래 규칙에 동의해 주세요. 규칙을 어기는 내용은 허용하지 않아요.</p>
           <RuleList>{RULES.map((r) => <li key={r}>{r}</li>)}</RuleList>
-          <div style={{ marginTop: 18 }}><PrimaryBtn onClick={agree}>동의하고 계속하기</PrimaryBtn></div>
+          <div style={{ marginTop: 18 }}><Btn $primary style={{ width: '100%' }} onClick={agree}>동의하고 계속하기</Btn></div>
         </DialogBody>
       </Dialog>
     </PageWrap>

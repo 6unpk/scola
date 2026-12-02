@@ -9,6 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { PostHead, Stars } from '../components/PostCard';
 import OptionSheet, { type SheetOption } from '../components/OptionSheet';
 import AgreementModal from '../components/AgreementModal';
+import UserAvatar from '../components/UserAvatar';
 import {
   ApiError, REPORT_REASONS, addComment, blockUser, deleteComment, deletePost, fetchPost, report, setLike, timeAgo,
   type CommunityComment, type CommunityPost,
@@ -210,6 +211,7 @@ export default function CommunityPostScreen() {
         {post.comments.map((c) => (
           <View key={c.id} style={styles.comment}>
             <View style={styles.commentHead}>
+              <UserAvatar avatar={c.author.avatar} size={24} />
               <Text style={styles.commentAuthor}>{c.author.nickname ?? '알 수 없음'}</Text>
               <Text style={styles.commentTime}>{timeAgo(c.created_at)}</Text>
               <Pressable onPress={() => commentMenu(c)} hitSlop={10} style={{ marginLeft: 'auto' }}>

@@ -5,6 +5,7 @@ interface User {
   id: number;
   email: string;
   nickname: string;
+  avatar?: string | null;
 }
 
 interface AuthState {

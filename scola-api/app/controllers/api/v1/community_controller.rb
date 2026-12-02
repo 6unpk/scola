@@ -15,6 +15,11 @@ module Api
       def index
         scope = without_blocked(Review.visible.includes(:user, :place).order(id: :desc))
         scope = scope.where(category: params[:category]) if Review::CATEGORIES.include?(params[:category])
+        if params[:q].present?
+          q = "%#{ActiveRecord::Base.sanitize_sql_like(params[:q].to_s.strip)}%"
+          scope = scope.left_joins(:place).where("reviews.body ILIKE :q OR places.name ILIKE :q", q: q)
+        end
+        return render_page(scope) if params[:page].present?
         scope = scope.where("reviews.id < ?", params[:before].to_i) if params[:before].present?
         posts = scope.limit(PER + 1).to_a
         next_before = posts.size > PER ? posts[PER - 1].id : nil
@@ -26,6 +31,8 @@ module Api
       def show
         post = without_blocked(Review.visible.includes(:user, :place)).find_by(id: params[:id])
         return not_found unless post
+        Review.update_counters(post.id, views_count: 1)
+        post.views_count += 1
         comments = post.comments.visible.includes(:user).order(:id)
         comments = comments.where.not(user_id: blocked_ids) if blocked_ids.any?
         render json: { data: post_json(post, liked_ids([post.id])).merge(comments: comments.map { |c| comment_json(c) }) }
@@ -138,6 +145,15 @@ module Api
 
       private
 
+      def render_page(scope)
+        page = scope.page(params[:page]).per(PER)
+        liked = liked_ids(page.map(&:id))
+        render json: {
+          data: page.map { |r| post_json(r, liked) },
+          meta: { total: page.total_count, total_pages: page.total_pages, page: page.current_page, per: PER },
+        }
+      end
+
       def require_writer!
         if current_user.banned?
           render json: { error: "커뮤니티 이용이 제한된 계정입니다.", code: "banned" }, status: :forbidden
@@ -179,9 +195,10 @@ module Api
           created_at: r.created_at,
           likes_count: r.likes_count,
           comments_count: r.comments_count,
+          views_count: r.views_count,
           liked: liked.include?(r.id),
           mine: current_user.present? && r.user_id == current_user.id,
-          author: { id: r.user_id, nickname: r.display_name },
+          author: { id: r.user_id, nickname: r.display_name, avatar: r.user&.avatar },
           place: r.place && {
             id: r.place.id,
             name: r.place.name,
@@ -197,7 +214,7 @@ module Api
           body: c.body,
           created_at: c.created_at,
           mine: current_user.present? && c.user_id == current_user.id,
-          author: { id: c.user_id, nickname: c.user.name },
+          author: { id: c.user_id, nickname: c.user.name, avatar: c.user.avatar },
         }
       end
     end

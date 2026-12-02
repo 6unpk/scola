@@ -5,6 +5,11 @@ class User < ApplicationRecord
          :recoverable, :rememberable, :validatable,
          :jwt_authenticatable, jwt_revocation_strategy: JwtDenylist
 
+  AVATARS = %w[shark towel bucket milk hourglass gauge egg mitt].freeze
+
+  before_create { self.avatar ||= AVATARS.sample }
+  validates :avatar, inclusion: { in: AVATARS }, allow_nil: true
+
   has_many :students, dependent: :destroy
   has_many :lessons, dependent: :destroy
   has_many :reviews, dependent: :destroy

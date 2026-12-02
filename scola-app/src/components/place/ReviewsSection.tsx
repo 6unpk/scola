@@ -2,8 +2,9 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import styled from 'styled-components';
+import UserAvatar from '@/components/ui/UserAvatar';
 import {
-  RiStarFill, RiStarLine, RiUserLine, RiDeleteBinLine,
+  RiStarFill, RiStarLine, RiDeleteBinLine,
   RiPencilLine, RiCalendarLine,
 } from '@remixicon/react';
 import api from '@/lib/api';
@@ -18,7 +19,7 @@ interface Review {
   rating: number;
   visited_at: string | null;
   created_at: string;
-  user: { id: number; nickname: string } | null;
+  user: { id: number; nickname: string; avatar?: string | null } | null;
   author_name: string | null;
   tags: string[];
 }
@@ -209,19 +210,6 @@ const ReviewUser = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
-`;
-
-const Avatar = styled.div`
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: ${({ theme }) => theme.colors.primaryLight};
-  border: 1.5px solid ${({ theme }) => theme.colors.primary};
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: ${({ theme }) => theme.colors.primary};
-  flex-shrink: 0;
 `;
 
 const ReviewMeta = styled.div`display: flex; flex-direction: column; gap: 2px;`;
@@ -504,7 +492,7 @@ export default function ReviewsSection({ placeId }: { placeId: number }) {
               <ReviewItem key={r.id}>
                 <ReviewHeader>
                   <ReviewUser>
-                    <Avatar><RiUserLine size={15} /></Avatar>
+                    <UserAvatar avatar={r.user?.avatar} size={32} />
                     <ReviewMeta>
                       <ReviewNick>{r.user?.nickname ?? r.author_name ?? '익명'}</ReviewNick>
                       <ReviewDate>

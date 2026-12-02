@@ -20,19 +20,6 @@ export const ProfileInner = styled.div`
   gap: 20px;
 `;
 
-export const Avatar = styled.div`
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: ${({ theme }) => theme.colors.primary};
-  border: 2px solid rgba(255,255,255,0.12);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  color: white;
-`;
-
 export const ProfileInfo = styled.div`flex: 1;`;
 
 export const Nickname = styled.h1`

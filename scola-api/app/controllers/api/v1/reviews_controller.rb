@@ -84,7 +84,7 @@ module Api
           rating: r.rating,
           visited_at: r.visited_at,
           created_at: r.created_at,
-          user: r.user ? { id: r.user.id, nickname: r.user.name } : nil,
+          user: r.user ? { id: r.user.id, nickname: r.user.name, avatar: r.user.avatar } : nil,
           author_name: r.author_name,
           tags: r.tags || [],
         }

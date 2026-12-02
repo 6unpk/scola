@@ -13,7 +13,8 @@ class Api::V1::SessionsController < Devise::SessionsController
           user: {
             id: user.id,
             email: user.email,
-            nickname: user.name
+            nickname: user.name,
+            avatar: user.avatar
           },
           token: token
         }
@@ -44,7 +45,8 @@ class Api::V1::SessionsController < Devise::SessionsController
           user: {
             id: resource.id,
             email: resource.email,
-            nickname: resource.name
+            nickname: resource.name,
+            avatar: resource.avatar
           },
           token: token
         }

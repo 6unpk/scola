@@ -5,11 +5,12 @@ import logoSrc from '@/assets/logo.png';
 import { useRouter, usePathname } from 'next/navigation';
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Search, User, LogOut, TrendingUp, Menu, X, ChevronDown, ChevronRight } from 'lucide-react';
+import { Search, LogOut, TrendingUp, Menu, X, ChevronDown, ChevronRight } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { useIsApp } from '@/lib/useIsApp';
 import { SUGGESTION_POOL } from '@/data/home';
 import { REGIONS } from '@/data/regions';
+import UserAvatar from '@/components/ui/UserAvatar';
 import { recordSearch, fetchPopularSearches, mergeSuggestions, shuffledPool } from '@/lib/search';
 import {
   Nav, TopBar, Logo, LogoImg,
@@ -190,7 +191,7 @@ export default function Navbar() {
             {token ? (
               <>
                 <NavBtn style={{ color: 'rgba(255,255,255,0.6)', fontSize: 13 }} onClick={() => router.push('/mypage')}>
-                  <User size={14} />
+                  <UserAvatar avatar={user?.avatar} size={22} />
                   {user?.nickname ?? user?.email}
                 </NavBtn>
                 <NavBtn onClick={() => { logout(); router.push('/'); }}>
@@ -326,7 +327,7 @@ export default function Navbar() {
                 {token ? (
                   <>
                     <DrawerUserInfo>
-                      <User size={16} color="rgba(255,255,255,0.5)" />
+                      <UserAvatar avatar={user?.avatar} size={28} />
                       <DrawerUserName>{user?.nickname ?? user?.email}</DrawerUserName>
                     </DrawerUserInfo>
                     <DrawerLoginBtn onClick={() => { router.push('/mypage'); setMobileOpen(false); }}>

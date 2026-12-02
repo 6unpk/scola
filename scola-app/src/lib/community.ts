@@ -2,14 +2,6 @@ import api from '@/lib/api';
 
 export type Category = 'visit' | 'question' | 'free';
 
-export const CATEGORIES: { key: Category; label: string }[] = [
-  { key: 'visit', label: '다녀왔어요' },
-  { key: 'question', label: '질문' },
-  { key: 'free', label: '자유게시판' },
-];
-
-export const CATEGORY_NAME: Record<Category, string> = { visit: '다녀왔어요', question: '질문', free: '자유게시판' };
-
 export const REPORT_REASONS = ['욕설, 비하', '음란물, 불법 촬영', '광고, 도배', '개인정보 노출', '기타'];
 
 export const RULES = [
@@ -19,7 +11,7 @@ export const RULES = [
   '규칙을 어긴 글과 댓글은 신고를 받으면 숨겨지고, 운영자가 24시간 안에 검토해 삭제하거나 이용을 제한해요.',
 ];
 
-export interface Author { id: number | null; nickname: string | null }
+export interface Author { id: number | null; nickname: string | null; avatar?: string | null }
 
 export interface CommunityPost {
   id: number;
@@ -31,6 +23,7 @@ export interface CommunityPost {
   created_at: string;
   likes_count: number;
   comments_count: number;
+  views_count: number;
   liked: boolean;
   mine: boolean;
   author: Author;
@@ -41,9 +34,33 @@ export interface CommunityComment { id: number; body: string; created_at: string
 
 export type PostDetail = CommunityPost & { comments: CommunityComment[] };
 
-export async function fetchFeed(category: Category | null, before?: number | null) {
-  const res = await api.get('/api/v1/community/posts', { params: { category: category ?? undefined, before: before ?? undefined } });
-  return res.data as { data: CommunityPost[]; meta: { next_before: number | null } };
+export interface BoardPage {
+  data: CommunityPost[];
+  meta: { total: number; total_pages: number; page: number; per: number };
+}
+
+export async function fetchBoard(page: number, q: string) {
+  const res = await api.get('/api/v1/community/posts', { params: { category: 'visit', page, q: q || undefined } });
+  return res.data as BoardPage;
+}
+
+export function postTitle(p: CommunityPost) {
+  const line = (p.body ?? '').split('\n').map((l) => l.trim()).find(Boolean);
+  return line ? (line.length > 60 ? `${line.slice(0, 60)}...` : line) : `별점 ${p.rating ?? 0}점 후기`;
+}
+
+export function boardDate(iso: string) {
+  const d = new Date(iso);
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  if (d.toDateString() === now.toDateString()) return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${String(d.getFullYear()).slice(2)}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
+}
+
+export function fullDate(iso: string) {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 export async function fetchPost(id: number) {
@@ -72,12 +89,3 @@ export function errorMessage(e: unknown): string {
   return data?.error ?? data?.errors?.join('\n') ?? '잠시 후 다시 시도해 주세요.';
 }
 
-export function timeAgo(iso: string) {
-  const sec = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-  if (sec < 60) return '방금';
-  if (sec < 3600) return `${Math.floor(sec / 60)}분 전`;
-  if (sec < 86400) return `${Math.floor(sec / 3600)}시간 전`;
-  if (sec < 86400 * 7) return `${Math.floor(sec / 86400)}일 전`;
-  const d = new Date(iso);
-  return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
-}

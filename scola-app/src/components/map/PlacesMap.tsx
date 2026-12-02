@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from 'react';
 import styled from 'styled-components';
 import { LocateFixed } from 'lucide-react';
 import type { PlaceMarker } from '@/types/place';
-import { sharePlace } from '@/lib/share';
 
 const BRAND = '#A62121';
 const LABEL_MIN_ZOOM = 15;
@@ -31,11 +30,11 @@ function escapeHtml(s: string) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-function markerIcon(naver: any, p: PlaceMarker) {
+function markerIcon(naver: any, p: PlaceMarker, selected = false) {
   const color = categoryColor(p.app_category);
   return {
     content:
-      `<div class="scola-pin">` +
+      `<div class="scola-pin${selected ? ' is-selected' : ''}">` +
         `<span class="scola-dot" style="background:${color};"></span>` +
         `<span class="scola-label">${escapeHtml(p.name)}</span>` +
       `</div>`,
@@ -53,33 +52,6 @@ function clusterIcon(naver: any, size: number) {
     size: new naver.maps.Size(size, size),
     anchor: new naver.maps.Point(size / 2, size / 2),
   };
-}
-
-function infoHtml(p: PlaceMarker) {
-  const thumb = p.thumbnail ?? '/place-placeholder.svg';
-  const addr = p.road_address ?? '';
-  const cat = CATEGORY_META.find((c) => p.app_category?.includes(c.value));
-  return (
-    `<div style="width:220px;padding:12px;font-family:inherit;">` +
-      `<div style="display:flex;gap:10px;">` +
-        `<img src="${thumb}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px;flex-shrink:0;" ` +
-          `onerror="this.src='/place-placeholder.svg'"/>` +
-        `<div style="min-width:0;">` +
-          (cat ? `<div style="font-size:11px;font-weight:700;color:${cat.color};margin-bottom:2px;">${cat.label}</div>` : '') +
-          `<div style="font-weight:800;font-size:14px;color:#1a1a1a;line-height:1.3;margin-bottom:4px;">${escapeHtml(p.name)}</div>` +
-          (addr ? `<div style="font-size:11px;color:#888;line-height:1.4;overflow:hidden;">${escapeHtml(addr)}</div>` : '') +
-        `</div>` +
-      `</div>` +
-      `<div style="display:flex;gap:6px;margin-top:10px;">` +
-        `<a href="/place/${p.id}" style="flex:1;text-align:center;` +
-          `background:${BRAND};color:#fff;font-size:12px;font-weight:700;padding:8px 0;` +
-          `border-radius:8px;text-decoration:none;">상세보기</a>` +
-        `<button type="button" onclick="window.__scolaShare&&window.__scolaShare(${p.id})" ` +
-          `style="flex:0 0 auto;background:#fff;border:1.5px solid #ddd;color:#333;font-size:12px;` +
-          `font-weight:700;padding:8px 12px;border-radius:8px;cursor:pointer;">공유</button>` +
-      `</div>` +
-    `</div>`
-  );
 }
 
 const MapCanvas = styled.div`
@@ -121,8 +93,19 @@ const MapCanvas = styled.div`
     text-overflow: ellipsis;
     pointer-events: none;
   }
-  &.show-labels .scola-label {
+  &.show-labels .scola-label,
+  .is-selected .scola-label {
     display: block;
+  }
+  .is-selected .scola-dot {
+    transform: scale(1.6);
+    box-shadow: 0 0 0 4px rgba(166, 33, 33, 0.25), 0 1px 4px rgba(0, 0, 0, 0.4);
+  }
+  .is-selected .scola-label {
+    left: 22px;
+    background: #A62121;
+    color: #fff;
+    border-color: #A62121;
   }
 `;
 
@@ -145,8 +128,7 @@ const Legend = styled.div`
   pointer-events: none;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.md}) {
-    max-width: 250px;
-    bottom: 32px;
+    display: none;
   }
 
   span {
@@ -216,35 +198,44 @@ const LOCATE_LABEL: Record<LocateState, string> = {
   error: '위치를 가져올 수 없어요',
 };
 
-const VISIBLE_LIMIT = 10;
+export interface MapView {
+  places: PlaceMarker[];
+  center: { lat: number; lng: number };
+}
 
-function rankVisible(places: PlaceMarker[], bounds: any): PlaceMarker[] {
+function inView(places: PlaceMarker[], map: any): MapView {
+  const bounds = map.getBounds();
   const sw = bounds.getSW();
   const ne = bounds.getNE();
-  return places
-    .filter((p) => p.latitude >= sw.lat() && p.latitude <= ne.lat() && p.longitude >= sw.lng() && p.longitude <= ne.lng())
-    .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.review_count ?? 0) - (a.review_count ?? 0))
-    .slice(0, VISIBLE_LIMIT);
+  const c = map.getCenter();
+  return {
+    places: places.filter((p) => p.latitude >= sw.lat() && p.latitude <= ne.lat() && p.longitude >= sw.lng() && p.longitude <= ne.lng()),
+    center: { lat: c.lat(), lng: c.lng() },
+  };
 }
 
 interface Props {
   places: PlaceMarker[];
   ready: boolean;
+  selectedId?: number | null;
   focus?: { place: PlaceMarker; seq: number } | null;
-  onVisibleChange?: (visible: PlaceMarker[]) => void;
+  onSelect?: (place: PlaceMarker) => void;
+  onViewChange?: (view: MapView) => void;
 }
 
-export default function PlacesMap({ places, ready, focus, onVisibleChange }: Props) {
+export default function PlacesMap({ places, ready, selectedId, focus, onSelect, onViewChange }: Props) {
   const placesRef = useRef(places);
-  const onVisibleRef = useRef(onVisibleChange);
+  const onViewRef = useRef(onViewChange);
+  const onSelectRef = useRef(onSelect);
   placesRef.current = places;
-  onVisibleRef.current = onVisibleChange;
+  onViewRef.current = onViewChange;
+  onSelectRef.current = onSelect;
   const elRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
   const clusterRef = useRef<any>(null);
-  const infoRef = useRef<any>(null);
   const markersRef = useRef<any[]>([]);
   const markerByIdRef = useRef<Map<number, any>>(new Map());
+  const selectedRef = useRef<number | null>(null);
   const myMarkerRef = useRef<any>(null);
   const [locate, setLocate] = useState<LocateState>('idle');
 
@@ -272,14 +263,6 @@ export default function PlacesMap({ places, ready, focus, onVisibleChange }: Pro
     );
   };
 
-  useEffect(() => {
-    (window as any).__scolaShare = (id: number) => {
-      const p = places.find((x) => String(x.id) === String(id));
-      sharePlace(id, p?.name ?? '');
-    };
-    return () => { delete (window as any).__scolaShare; };
-  }, [places]);
-
   // 지도 1회 초기화
   useEffect(() => {
     if (!ready || !elRef.current || mapRef.current) return;
@@ -292,22 +275,15 @@ export default function PlacesMap({ places, ready, focus, onVisibleChange }: Pro
       minZoom: 6,
       scaleControl: false,
       mapDataControl: false,
-      logoControlOptions: { position: naver.maps.Position.BOTTOM_LEFT },
+      logoControlOptions: { position: naver.maps.Position.TOP_LEFT },
     });
     mapRef.current = map;
-    infoRef.current = new naver.maps.InfoWindow({
-      content: '',
-      borderWidth: 0,
-      backgroundColor: '#fff',
-      anchorSize: new naver.maps.Size(12, 12),
-      pixelOffset: new naver.maps.Point(0, -6),
-    });
     const syncLabels = () => el.classList.toggle('show-labels', map.getZoom() >= LABEL_MIN_ZOOM);
     naver.maps.Event.addListener(map, 'zoom_changed', syncLabels);
     syncLabels();
     naver.maps.Event.addListener(map, 'idle', () => {
       saveView(map);
-      onVisibleRef.current?.(rankVisible(placesRef.current, map.getBounds()));
+      onViewRef.current?.(inView(placesRef.current, map));
     });
     if (saved) return;
     navigator.permissions?.query({ name: 'geolocation' })
@@ -320,14 +296,31 @@ export default function PlacesMap({ places, ready, focus, onVisibleChange }: Pro
     const naver = (window as any).naver;
     const map = mapRef.current;
     const at = new naver.maps.LatLng(focus.place.latitude, focus.place.longitude);
-    const openInfo = () => {
-      infoRef.current.setContent(infoHtml(focus.place));
-      infoRef.current.open(map, markerByIdRef.current.get(focus.place.id) ?? at);
-    };
-    naver.maps.Event.once(map, 'idle', openInfo);
-    map.morph(at, 16);
-    openInfo();
+    const zoom = Math.max(map.getZoom(), 15);
+    if (window.innerWidth >= 768) {
+      map.morph(at, zoom);
+      return;
+    }
+    const metersPerPixel = (156543.03392 * Math.cos((focus.place.latitude * Math.PI) / 180)) / 2 ** zoom;
+    const shiftMeters = map.getSize().height * 0.28 * metersPerPixel;
+    map.morph(new naver.maps.LatLng(focus.place.latitude - shiftMeters / 111320, focus.place.longitude), zoom);
   }, [focus, ready]);
+
+  useEffect(() => {
+    if (!ready || !mapRef.current) return;
+    const naver = (window as any).naver;
+    const setSelected = (id: number | null, on: boolean) => {
+      if (id == null) return;
+      const marker = markerByIdRef.current.get(id);
+      const place = placesRef.current.find((p) => p.id === id);
+      if (!marker || !place) return;
+      marker.setIcon(markerIcon(naver, place, on));
+      marker.setZIndex(on ? 900 : 0);
+    };
+    setSelected(selectedRef.current, false);
+    setSelected(selectedId ?? null, true);
+    selectedRef.current = selectedId ?? null;
+  }, [selectedId, ready, places]);
 
   // 마커/클러스터 (places 변경 시 재구성)
   useEffect(() => {
@@ -345,19 +338,15 @@ export default function PlacesMap({ places, ready, focus, onVisibleChange }: Pro
       const marker = new naver.maps.Marker({
         position: new naver.maps.LatLng(p.latitude, p.longitude),
         title: p.name,
-        icon: markerIcon(naver, p),
+        icon: markerIcon(naver, p, p.id === selectedRef.current),
+        zIndex: p.id === selectedRef.current ? 900 : 0,
       });
-      const openInfo = () => {
-        infoRef.current.setContent(infoHtml(p));
-        infoRef.current.open(map, marker);
-      };
-      naver.maps.Event.addListener(marker, 'click', openInfo);
-      naver.maps.Event.addListener(marker, 'mouseover', openInfo);
+      naver.maps.Event.addListener(marker, 'click', () => onSelectRef.current?.(p));
       return marker;
     });
     markersRef.current = markers;
     markerByIdRef.current = new Map(places.map((p, i) => [p.id, markers[i]]));
-    onVisibleRef.current?.(rankVisible(places, map.getBounds()));
+    onViewRef.current?.(inView(places, map));
 
     clusterRef.current = new MarkerClustering({
       minClusterSize: 2,
@@ -378,10 +367,6 @@ export default function PlacesMap({ places, ready, focus, onVisibleChange }: Pro
         if (node) node.textContent = String(count);
       },
     });
-
-    return () => {
-      if (infoRef.current) infoRef.current.close();
-    };
   }, [ready, places]);
 
   return (

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import styled from 'styled-components';
+import { cardBase } from '@/components/ui/Card';
 
 // ─── 레이아웃 ─────────────────────────────────────────────────────────────────
 
@@ -13,8 +14,8 @@ export const PageWrap = styled.div`
 // ─── 히어로 ───────────────────────────────────────────────────────────────────
 
 export const Hero = styled.section`
-  background: ${({ theme }) => theme.colors.dark};
-  padding: 80px 20px 64px;
+  background: ${({ theme }) => theme.colors.dark} url('/guide/style-finland.webp') center / cover no-repeat;
+  padding: 130px 20px 100px;
   text-align: center;
   position: relative;
   overflow: hidden;
@@ -23,18 +24,11 @@ export const Hero = styled.section`
     content: '';
     position: absolute;
     inset: 0;
-    background: radial-gradient(ellipse at 60% 40%, rgba(166,33,33,0.25) 0%, transparent 70%);
+    background:
+      linear-gradient(180deg, rgba(13,13,13,0.55) 0%, rgba(13,13,13,0.7) 60%, rgba(13,13,13,0.92) 100%),
+      radial-gradient(ellipse at 30% 50%, rgba(166,33,33,0.25) 0%, transparent 60%);
     pointer-events: none;
   }
-`;
-
-export const HeroKicker = styled.p`
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: ${({ theme }) => theme.colors.primary};
-  margin-bottom: 18px;
 `;
 
 export const HeroTitle = styled.h1`
@@ -44,7 +38,7 @@ export const HeroTitle = styled.h1`
   color: white;
   line-height: 1.22;
   letter-spacing: -0.5px;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
 
   em {
     font-style: normal;
@@ -60,59 +54,11 @@ export const HeroSub = styled.p`
   line-height: 1.7;
 `;
 
-export const HeroBadge = styled.span`
-  display: inline-block;
-  padding: 6px 16px;
-  background: rgba(255,255,255,0.08);
-  border: 1.5px solid rgba(255,255,255,0.2);
-  border-radius: ${({ theme }) => theme.radius.full};
-  font-size: 13px;
-  font-weight: 600;
-  color: rgba(255,255,255,0.65);
-  margin: 0 6px 8px 0;
-`;
-
-export const HeroCountry = styled.div`
-  display: inline-flex;
-  align-items: center;
-  padding: 5px 14px;
-  border-radius: ${({ theme }) => theme.radius.full};
-  background: rgba(255,255,255,0.1);
-  border: 1px solid rgba(255,255,255,0.2);
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 2px;
-  color: rgba(255,255,255,0.65);
-  text-transform: uppercase;
-  margin-bottom: 20px;
-`;
-
-export const BackLink = styled(Link)`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: rgba(255,255,255,0.45);
-  text-decoration: none;
-  margin-bottom: 36px;
-  transition: color 0.15s;
-  &:hover { color: white; }
-`;
-
 // ─── 공통 섹션 ────────────────────────────────────────────────────────────────
 
 export const SectionInner = styled.div`
   max-width: 1000px;
   margin: 0 auto;
-`;
-
-export const SectionLabel = styled.p`
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: ${({ theme }) => theme.colors.primary};
-  margin-bottom: 10px;
 `;
 
 export const SectionTitle = styled.h2`
@@ -140,24 +86,21 @@ export const KeywordGrid = styled.div`
   }
 `;
 
-export const KeywordCard = styled.div<{ $accent: string }>`
-  background: white;
-  border: 1px solid ${({ theme }) => theme.colors.gray200};
-  border-top: 5px solid ${({ $accent }) => $accent};
-  border-radius: ${({ theme }) => theme.radius.lg};
+export const KeywordCard = styled.div`
+  ${cardBase}
   padding: 28px 24px;
 `;
 
-export const KeywordIcon = styled.div<{ $color: string }>`
+export const KeywordIcon = styled.div`
   width: 44px;
   height: 44px;
   border-radius: ${({ theme }) => theme.radius.md};
-  background: ${({ $color }) => $color}22;
+  background: ${({ theme }) => theme.colors.primaryLight};
+  color: ${({ theme }) => theme.colors.primary};
   display: flex;
   align-items: center;
   justify-content: center;
-  color: ${({ $color }) => $color};
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 `;
 
 export const KeywordFinnish = styled.p`
@@ -189,12 +132,7 @@ export const StepsSection = styled.section`
 `;
 
 export const StepList = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  border: 1px solid ${({ theme }) => theme.colors.gray200};
-  border-radius: ${({ theme }) => theme.radius.lg};
-  overflow: hidden;
+  ${cardBase}
 `;
 
 export const StepItem = styled.div`
@@ -328,18 +266,16 @@ export const EtiquetteGrid = styled.div`
 `;
 
 export const EtiquetteCard = styled.div`
-  background: white;
-  border: 1px solid ${({ theme }) => theme.colors.gray200};
-  border-radius: ${({ theme }) => theme.radius.lg};
+  ${cardBase}
   padding: 24px;
 `;
 
-export const EtiquetteIconWrap = styled.div<{ $color: string }>`
+export const EtiquetteIconWrap = styled.div`
   width: 40px;
   height: 40px;
   border-radius: ${({ theme }) => theme.radius.md};
-  background: ${({ $color }) => $color}20;
-  color: ${({ $color }) => $color};
+  background: ${({ theme }) => theme.colors.primaryLight};
+  color: ${({ theme }) => theme.colors.primary};
   display: flex;
   align-items: center;
   justify-content: center;

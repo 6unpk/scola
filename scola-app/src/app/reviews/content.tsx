@@ -1,113 +1,127 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
-import { RiChat3Line, RiHeart3Fill, RiHeart3Line, RiMapPin2Fill } from '@remixicon/react';
+import { Suspense, useEffect, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { RiImageLine } from '@remixicon/react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
-import { CATEGORIES, fetchFeed, type Category, type CommunityPost } from '@/lib/community';
-import { PostHead, StarRow } from './parts';
+import UserAvatar from '@/components/ui/UserAvatar';
+import { boardDate, fetchBoard, postTitle, type BoardPage } from '@/lib/community';
 import {
-  Body, Card, Empty, Foot, Header, HeaderInner, HeaderSub, HeaderTitle, List, LoadMore, MoreCount, PageWrap,
-  PlaceLine, Skeleton, Tab, Tabs, Text, Thumb, Thumbs,
+  BoardDesc, BoardInfo, BoardTitle, Body, Btn, CommentCount, EmptyRow, Icon, MobileMeta, NewBadge, PageLink, PageWrap,
+  Pager, SearchForm, Subject, SubjectLink, Table,
 } from './styles';
 
-export default function CommunityFeed() {
-  const [category, setCategory] = useState<Category | null>(null);
-  const [posts, setPosts] = useState<CommunityPost[] | null>(null);
-  const [next, setNext] = useState<number | null>(null);
-  const [loadingMore, setLoadingMore] = useState(false);
+const PAGE_GROUP = 10;
+
+function Board() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const page = Math.max(1, Number(params.get('page')) || 1);
+  const q = params.get('q') ?? '';
+  const [board, setBoard] = useState<BoardPage | null>(null);
   const [failed, setFailed] = useState(false);
+  const [keyword, setKeyword] = useState(q);
 
-  const load = useCallback(async (cat: Category | null) => {
-    setPosts(null);
+  useEffect(() => {
     setFailed(false);
-    try {
-      const res = await fetchFeed(cat);
-      setPosts(res.data);
-      setNext(res.meta.next_before);
-    } catch {
-      setFailed(true);
-      setPosts([]);
-    }
-  }, []);
+    fetchBoard(page, q).then(setBoard).catch(() => setFailed(true));
+  }, [page, q]);
 
-  useEffect(() => { load(category); }, [load, category]);
-
-  const more = async () => {
-    if (!next) return;
-    setLoadingMore(true);
-    try {
-      const res = await fetchFeed(category, next);
-      setPosts((p) => [...(p ?? []), ...res.data]);
-      setNext(res.meta.next_before);
-    } finally {
-      setLoadingMore(false);
-    }
+  const go = (nextPage: number, nextQ = q) => {
+    const sp = new URLSearchParams();
+    if (nextPage > 1) sp.set('page', String(nextPage));
+    if (nextQ) sp.set('q', nextQ);
+    router.push(sp.size ? `${pathname}?${sp}` : pathname);
+    window.scrollTo(0, 0);
   };
 
+  const meta = board?.meta;
+  const start = Math.floor((page - 1) / PAGE_GROUP) * PAGE_GROUP + 1;
+  const end = meta ? Math.min(start + PAGE_GROUP - 1, meta.total_pages) : start;
+  const isNew = (iso: string) => Date.now() - new Date(iso).getTime() < 86400000;
+
+  return (
+    <Body>
+      <BoardTitle>다녀왔어요</BoardTitle>
+      <BoardDesc>사우나, 찜질방 다녀온 이야기를 나눠요. 글은 장소 페이지의 후기 쓰기로 남길 수 있어요.</BoardDesc>
+
+      <BoardInfo>
+        <span>전체 <strong>{meta?.total.toLocaleString() ?? '-'}</strong>건</span>
+        {meta && meta.total_pages > 0 && <span>{page} / {meta.total_pages} 페이지</span>}
+      </BoardInfo>
+
+      <Table>
+        <thead>
+          <tr>
+            <th className="num">번호</th>
+            <th>제목</th>
+            <th className="author">글쓴이</th>
+            <th className="date">날짜</th>
+            <th className="count">조회</th>
+            <th className="count">추천</th>
+          </tr>
+        </thead>
+        <tbody>
+          {!board ? (
+            <tr><EmptyRow colSpan={6}>{failed ? '글을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.' : '불러오는 중...'}</EmptyRow></tr>
+          ) : board.data.length === 0 ? (
+            <tr><EmptyRow colSpan={6}>{q ? '검색 결과가 없어요.' : '아직 글이 없어요.'}</EmptyRow></tr>
+          ) : (
+            board.data.map((p, i) => (
+              <tr key={p.id}>
+                <td className="num">{board.meta.total - (board.meta.page - 1) * board.meta.per - i}</td>
+                <Subject className="subject">
+                  <SubjectLink href={`/reviews/${p.id}`}>
+                    {p.place && <em>[{p.place.name}]</em>}
+                    {postTitle(p)}
+                  </SubjectLink>
+                  {p.comments_count > 0 && <CommentCount>[{p.comments_count}]</CommentCount>}
+                  {p.images.length > 0 && <Icon><RiImageLine size={14} /></Icon>}
+                  {isNew(p.created_at) && <NewBadge>N</NewBadge>}
+                  <MobileMeta>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><UserAvatar avatar={p.author.avatar} size={16} />{p.author.nickname ?? '알 수 없음'}</span>
+                    <span>{boardDate(p.created_at)}</span>
+                    <span>조회 {p.views_count}</span>
+                    <span>추천 {p.likes_count}</span>
+                  </MobileMeta>
+                </Subject>
+                <td className="author"><UserAvatar avatar={p.author.avatar} size={20} /> {p.author.nickname ?? '알 수 없음'}</td>
+                <td className="date">{boardDate(p.created_at)}</td>
+                <td className="count">{p.views_count}</td>
+                <td className="count">{p.likes_count}</td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </Table>
+
+      {meta && meta.total_pages > 1 && (
+        <Pager aria-label="페이지">
+          <PageLink onClick={() => go(1)} disabled={page === 1}>처음</PageLink>
+          <PageLink onClick={() => go(start - 1)} disabled={start === 1}>이전</PageLink>
+          {Array.from({ length: end - start + 1 }, (_, i) => start + i).map((n) => (
+            <PageLink key={n} $active={n === page} onClick={() => go(n)}>{n}</PageLink>
+          ))}
+          <PageLink onClick={() => go(end + 1)} disabled={end >= meta.total_pages}>다음</PageLink>
+          <PageLink onClick={() => go(meta.total_pages)} disabled={page === meta.total_pages}>맨끝</PageLink>
+        </Pager>
+      )}
+
+      <SearchForm onSubmit={(e) => { e.preventDefault(); go(1, keyword.trim()); }}>
+        <input value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="장소 이름, 내용" aria-label="검색어" />
+        <Btn $primary type="submit">검색</Btn>
+      </SearchForm>
+    </Body>
+  );
+}
+
+export default function CommunityBoard() {
   return (
     <PageWrap>
       <Navbar />
-      <Header>
-        <HeaderInner>
-          <HeaderTitle>커뮤니티</HeaderTitle>
-          <HeaderSub>다녀온 곳 이야기, 궁금한 점, 사우나 수다</HeaderSub>
-          <Tabs>
-            {[{ key: null, label: '전체' }, ...CATEGORIES].map((c) => (
-              <Tab key={c.label} $active={c.key === category} onClick={() => setCategory(c.key)}>{c.label}</Tab>
-            ))}
-          </Tabs>
-        </HeaderInner>
-      </Header>
-
-      <Body>
-        {posts === null ? (
-          <List>{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} />)}</List>
-        ) : posts.length === 0 ? (
-          <Empty>
-            <strong>{failed ? '글을 불러오지 못했어요' : '아직 글이 없어요'}</strong>
-            {failed ? '잠시 후 다시 시도해 주세요.' : '다녀온 곳은 장소 페이지에서 후기로 남길 수 있어요.'}
-          </Empty>
-        ) : (
-          <List>
-            {posts.map((p) => (
-              <Link key={p.id} href={`/reviews/${p.id}`}>
-                <Card>
-                  <PostHead post={p} />
-                  {p.place && (
-                    <PlaceLine>
-                      <RiMapPin2Fill size={13} />
-                      <span>{p.place.name}</span>
-                      {p.rating != null && <StarRow value={p.rating} size={12} />}
-                    </PlaceLine>
-                  )}
-                  {p.body && <Text $clamp>{p.body}</Text>}
-                  {p.images.length > 0 && (
-                    <Thumbs>
-                      {p.images.slice(0, 3).map((src, i) => (
-                        <Thumb key={src}>
-                          <img src={src} alt="" loading="lazy" />
-                          {i === 2 && p.images.length > 3 && <MoreCount>+{p.images.length - 3}</MoreCount>}
-                        </Thumb>
-                      ))}
-                    </Thumbs>
-                  )}
-                  <Foot>
-                    {p.liked ? <RiHeart3Fill size={15} color="#A62121" /> : <RiHeart3Line size={15} />}
-                    {p.likes_count}
-                    <RiChat3Line size={14} style={{ marginLeft: 10 }} />
-                    {p.comments_count}
-                  </Foot>
-                </Card>
-              </Link>
-            ))}
-          </List>
-        )}
-        {next && posts && posts.length > 0 && (
-          <LoadMore onClick={more} disabled={loadingMore}>{loadingMore ? '불러오는 중...' : '더 보기'}</LoadMore>
-        )}
-      </Body>
+      <Suspense fallback={null}><Board /></Suspense>
       <Footer />
     </PageWrap>
   );

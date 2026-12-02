@@ -1,6 +1,7 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../config';
+import UserAvatar from './UserAvatar';
 import { CATEGORY_NAME, timeAgo, type CommunityPost } from '../community';
 
 export function Stars({ value, size = 13 }: { value: number; size?: number }) {
@@ -17,6 +18,7 @@ export function PostHead({ post }: { post: CommunityPost }) {
       <View style={[styles.badge, post.category === 'visit' && styles.badgeVisit]}>
         <Text style={[styles.badgeText, post.category === 'visit' && { color: colors.primary }]}>{CATEGORY_NAME[post.category]}</Text>
       </View>
+      <UserAvatar avatar={post.author.avatar} size={22} />
       <Text style={styles.author} numberOfLines={1}>{post.author.nickname ?? '알 수 없음'}</Text>
       <Text style={styles.time}>{timeAgo(post.created_at)}</Text>
     </View>

@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../config';
 import type { RootNavigation } from '../navigation';
 import DarkHeader from '../components/DarkHeader';
+import UserAvatar from '../components/UserAvatar';
 import { useAuth } from '../auth';
 import { useBookmarks } from '../bookmarks';
 
@@ -49,7 +50,7 @@ export default function MyScreen() {
       <ScrollView contentContainerStyle={{ paddingTop: 20, paddingBottom: 40 }}>
 
         <Pressable style={({ pressed }) => [styles.card, pressed && styles.pressed]} onPress={() => nav.navigate('Web', auth ? { path: '/mypage', title: '내 정보' } : { path: '/login', title: '로그인' })}>
-          <Image source={require('../../assets/splash/shark.png')} style={styles.mascot} resizeMode="contain" />
+          {auth ? <UserAvatar avatar={auth.user?.avatar} size={56} /> : <Image source={require('../../assets/splash/shark.png')} style={styles.mascot} resizeMode="contain" />}
           <View style={{ flex: 1 }}>
             <Text style={styles.cardTitle}>{auth ? `${auth.user?.nickname ?? '회원'}님` : '저장한 곳, 내가 쓴 후기'}</Text>
             <Text style={styles.cardSub}>{auth ? '내가 쓴 후기, 계정 설정' : '로그인하면 마음에 드는 곳을 저장하고 후기를 남길 수 있어요'}</Text>

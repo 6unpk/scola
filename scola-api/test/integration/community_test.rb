@@ -141,4 +141,26 @@ class CommunityTest < ActionDispatch::IntegrationTest
     assert_nil User.find_by(id: @bob.id)
     assert_equal [0, 0], Review.find(id).attributes.values_at("comments_count", "likes_count")
   end
+
+  test "page mode with total, search, and views" do
+    25.times { |i| Review.create!(category: "free", body: "글#{i}", user: @alice) }
+    Review.create!(category: "visit", place: @place, rating: 5, user: @bob, body: "물 좋아요")
+    get "/api/v1/community/posts?page=2"
+    assert_equal({ "total" => 26, "total_pages" => 2, "page" => 2, "per" => 20 }, response.parsed_body["meta"])
+    assert_equal 6, response.parsed_body["data"].size
+    get "/api/v1/community/posts", params: { page: 1, category: "visit", q: "온도" }
+    assert_equal ["물 좋아요"], response.parsed_body["data"].map { |p| p["body"] }
+    id = Review.find_by(body: "물 좋아요").id
+    2.times { get "/api/v1/community/posts/#{id}" }
+    assert_equal 2, response.parsed_body["data"]["views_count"]
+  end
+
+  test "new users get a random avatar shown on posts and login" do
+    assert_includes User::AVATARS, @alice.avatar
+    write(@a, category: "free", body: "아바타")
+    get "/api/v1/community/posts"
+    assert_equal @alice.avatar, response.parsed_body["data"].first["author"]["avatar"]
+    post "/api/v1/users/sign_in", params: { user: { email: @alice.email, password: "password123" } }
+    assert_equal @alice.avatar, response.parsed_body["data"]["user"]["avatar"]
+  end
 end

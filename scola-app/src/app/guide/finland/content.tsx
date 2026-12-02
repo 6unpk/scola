@@ -8,8 +8,8 @@ import {
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import {
-  PageWrap, Hero, HeroKicker, HeroTitle, HeroSub, HeroBadge,
-  SectionInner, SectionLabel, SectionTitle,
+  PageWrap, Hero, HeroTitle, HeroSub, 
+  SectionInner, SectionTitle,
   KeywordsSection, KeywordGrid, KeywordCard, KeywordIcon, KeywordFinnish, KeywordKorean, KeywordDesc,
   StepsSection, StepList, StepItem, StepNum, StepContent, StepTitle, StepDesc, StepTip,
   CompareSection, CompareTitle, CompareTable, CompareHeader, CompareHeaderCell,
@@ -24,7 +24,6 @@ const KEYWORDS = [
   {
     finnish: 'Löyly',
     korean: '뢸뤼',
-    accent: '#C62828',
     icon: <RiFireLine size={22} />,
     iconBg: '#C62828',
     desc: '달궈진 사우나 스톤 위에 물을 뿌려 만드는 촉촉하고 묵직한 수증기. 바짝 마른 열기가 아니라 이 증기가 몸을 감싸는 것이 핀란드식의 핵심입니다.',
@@ -32,7 +31,6 @@ const KEYWORDS = [
   {
     finnish: 'Vihta',
     korean: '비흐타',
-    accent: '#388E3C',
     icon: <RiLeafLine size={22} />,
     iconBg: '#388E3C',
     desc: '자작나무 가지를 묶어 만든 다발. 온몸을 가볍게 두드리면 혈액순환이 촉진되고, 사우나 안에 상쾌한 숲 향기가 퍼집니다.',
@@ -40,7 +38,6 @@ const KEYWORDS = [
   {
     finnish: 'Avanto',
     korean: '아반토',
-    accent: '#1565C0',
     icon: <RiSnowflakeLine size={22} />,
     iconBg: '#1565C0',
     desc: '뜨거운 사우나 직후 차가운 물이나 얼음 호수에 뛰어드는 냉수욕. 극적인 온냉 반복이 몸의 긴장을 완전히 해소해 줍니다.',
@@ -86,19 +83,16 @@ const COMPARE_ROWS = [
 const ETIQUETTE = [
   {
     icon: <RiMoonLine size={20} />,
-    color: '#7B1FA2',
     title: '정숙 유지',
     desc: '사우나는 명상의 공간. 큰 소리보다 조용히 증기 소리에 집중해 보세요.',
   },
   {
     icon: <RiCloseLine size={20} />,
-    color: '#C62828',
     title: '온도 경쟁 금지',
     desc: '누가 더 오래 버티나 시합하는 건 핀란드식이 아닙니다. 내 몸이 편안한 만큼만.',
   },
   {
     icon: <RiShieldLine size={20} />,
-    color: '#1565C0',
     title: '개인 깔개 사용',
     desc: '나무 벤치에 맨몸이 직접 닿지 않도록 개인 수건이나 깔개를 꼭 사용하세요.',
   },
@@ -114,7 +108,6 @@ export default function FinlandGuidePage() {
       {/* ── 히어로 ── */}
       <Hero>
         <SectionInner style={{ position: 'relative', zIndex: 1 }}>
-          <HeroKicker>Finland Sauna Guide</HeroKicker>
           <HeroTitle>
             영혼을 데우는<br />
             <em>핀란드 사우나</em>의 지혜
@@ -123,24 +116,17 @@ export default function FinlandGuidePage() {
             한국에 찜질방이 있다면, 핀란드에는 사우나가 있습니다.
             핀란드인들에게 사우나는 단순한 목욕탕이 아닌, 성당과도 같은 신성한 휴식처입니다.
           </HeroSub>
-          <div>
-            <HeroBadge>#뢰윌뤼</HeroBadge>
-            <HeroBadge>#비흐타</HeroBadge>
-            <HeroBadge>#아반토</HeroBadge>
-            <HeroBadge>#핀란드사우나</HeroBadge>
-          </div>
         </SectionInner>
       </Hero>
 
       {/* ── 3대 키워드 ── */}
       <KeywordsSection>
         <SectionInner>
-          <SectionLabel>Core Keywords</SectionLabel>
           <SectionTitle>정통 핀란드 사우나의 3대 키워드</SectionTitle>
           <KeywordGrid>
             {KEYWORDS.map((k) => (
-              <KeywordCard key={k.finnish} $accent={k.accent}>
-                <KeywordIcon $color={k.iconBg}>{k.icon}</KeywordIcon>
+              <KeywordCard key={k.finnish}>
+                <KeywordIcon>{k.icon}</KeywordIcon>
                 <KeywordFinnish>{k.finnish}</KeywordFinnish>
                 <KeywordKorean>{k.korean}</KeywordKorean>
                 <KeywordDesc>{k.desc}</KeywordDesc>
@@ -153,7 +139,6 @@ export default function FinlandGuidePage() {
       {/* ── 단계별 가이드 ── */}
       <StepsSection>
         <SectionInner>
-          <SectionLabel>How To</SectionLabel>
           <SectionTitle>단계별 이용 가이드</SectionTitle>
           <StepList>
             {STEPS.map((step, i) => (
@@ -177,7 +162,6 @@ export default function FinlandGuidePage() {
       {/* ── 비교 테이블 ── */}
       <CompareSection>
         <SectionInner>
-          <SectionLabel style={{ color: 'rgba(255,255,255,0.4)' }}>Korea vs Finland</SectionLabel>
           <CompareTitle>한국에서 핀란드식으로 즐기는 법</CompareTitle>
           <CompareTable>
             <CompareHeader>
@@ -213,12 +197,11 @@ export default function FinlandGuidePage() {
       {/* ── 에티켓 ── */}
       <EtiquetteSection>
         <SectionInner>
-          <SectionLabel>Etiquette</SectionLabel>
           <SectionTitle>사우나 에티켓</SectionTitle>
           <EtiquetteGrid>
             {ETIQUETTE.map((e) => (
               <EtiquetteCard key={e.title}>
-                <EtiquetteIconWrap $color={e.color}>{e.icon}</EtiquetteIconWrap>
+                <EtiquetteIconWrap>{e.icon}</EtiquetteIconWrap>
                 <EtiquetteTitle>
                   <RiInformationLine size={14} style={{ marginRight: 6, verticalAlign: 'middle', color: '#A62121' }} />
                   {e.title}

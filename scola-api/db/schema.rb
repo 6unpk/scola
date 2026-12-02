@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_02_000000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_03_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -242,6 +242,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_02_000000) do
     t.integer "likes_count", default: 0, null: false
     t.integer "comments_count", default: 0, null: false
     t.datetime "hidden_at"
+    t.integer "views_count", default: 0, null: false
     t.index ["category", "id"], name: "index_reviews_on_category_and_id"
     t.index ["place_id"], name: "index_reviews_on_place_id"
     t.index ["user_id"], name: "index_reviews_on_user_id"
@@ -296,6 +297,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_02_000000) do
     t.boolean "admin", default: false, null: false
     t.datetime "banned_at"
     t.datetime "community_agreed_at"
+    t.string "avatar"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
   end
