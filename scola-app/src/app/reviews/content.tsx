@@ -1,210 +1,114 @@
 'use client';
 
-import { useState, useEffect, useCallback, Suspense } from 'react';
-import { useRouter } from 'next/navigation';
-import {
-  RiStarFill, RiStarLine, RiUserLine, RiMapPin2Line,
-  RiCalendarLine, RiArrowLeftLine, RiArrowRightLine,
-} from '@remixicon/react';
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { RiChat3Line, RiHeart3Fill, RiHeart3Line, RiMapPin2Fill } from '@remixicon/react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
-import Select from '@/components/ui/Select';
-import api from '@/lib/api';
-import LazyImage from '@/components/ui/LazyImage';
+import { CATEGORIES, fetchFeed, type Category, type CommunityPost } from '@/lib/community';
+import { PostHead, StarRow } from './parts';
 import {
-  PageWrap, Header, HeaderInner, HeaderLeft, HeaderKicker, HeaderTitle, HeaderStat,
-  Body, Grid, ReviewCard, CardTop, PlaceThumb, PlaceInfo, PlaceName, PlaceAddr, Stars,
-  CardBody, ReviewText, CardMeta, UserInfo, Avatar, UserName, DateInfo,
-  SkeletonCard, SkeletonThumb, SkeletonLine, Pagination, PageBtn, EmptyState,
+  Body, Card, Empty, Foot, Header, HeaderInner, HeaderSub, HeaderTitle, List, LoadMore, MoreCount, PageWrap,
+  PlaceLine, Skeleton, Tab, Tabs, Text, Thumb, Thumbs,
 } from './styles';
 
-// ─── Types ────────────────────────────────────────────────────────────────────
+export default function CommunityFeed() {
+  const [category, setCategory] = useState<Category | null>(null);
+  const [posts, setPosts] = useState<CommunityPost[] | null>(null);
+  const [next, setNext] = useState<number | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [failed, setFailed] = useState(false);
 
-interface ReviewPlace {
-  id: number;
-  name: string;
-  thumbnail: string | null;
-  road_address: string | null;
-  address: string | null;
-  naver_place_id: string | null;
-}
-
-interface Review {
-  id: number;
-  body: string;
-  rating: number;
-  visited_at: string | null;
-  created_at: string;
-  user: { id: number; nickname: string } | null;
-  author_name: string | null;
-  place: ReviewPlace;
-}
-
-interface ReviewsMeta {
-  total: number;
-  total_pages: number;
-  page: number;
-}
-
-// ─── Component ────────────────────────────────────────────────────────────────
-
-function ReviewsContent() {
-  const router = useRouter();
-  const [reviews, setReviews] = useState<Review[]>([]);
-  const [meta, setMeta] = useState<ReviewsMeta>({ total: 0, total_pages: 1, page: 1 });
-  const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
-  const [sort, setSort] = useState<'latest' | 'rating'>('latest');
-
-  const fetchReviews = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (cat: Category | null) => {
+    setPosts(null);
+    setFailed(false);
     try {
-      const res = await api.get('/reviews', { params: { page, per: 12, sort } });
-      setReviews(res.data.data);
-      setMeta(res.data.meta);
-    } finally {
-      setLoading(false);
+      const res = await fetchFeed(cat);
+      setPosts(res.data);
+      setNext(res.meta.next_before);
+    } catch {
+      setFailed(true);
+      setPosts([]);
     }
-  }, [page, sort]);
+  }, []);
 
-  useEffect(() => { fetchReviews(); }, [fetchReviews]);
-  useEffect(() => { setPage(1); }, [sort]);
+  useEffect(() => { load(category); }, [load, category]);
 
-  const formatDate = (iso: string) =>
-    new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
-
-  const getThumb = (place: ReviewPlace) =>
-    place.thumbnail ?? '/place-placeholder.svg';
-
-  const getAddr = (place: ReviewPlace) => place.road_address ?? place.address ?? '';
+  const more = async () => {
+    if (!next) return;
+    setLoadingMore(true);
+    try {
+      const res = await fetchFeed(category, next);
+      setPosts((p) => [...(p ?? []), ...res.data]);
+      setNext(res.meta.next_before);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   return (
     <PageWrap>
       <Navbar />
-
       <Header>
         <HeaderInner>
-          <HeaderLeft>
-            <HeaderKicker>Community Reviews</HeaderKicker>
-            <HeaderTitle>이용 후기</HeaderTitle>
-            {!loading && (
-              <HeaderStat>총 <strong>{meta.total.toLocaleString()}개</strong>의 후기</HeaderStat>
-            )}
-          </HeaderLeft>
-          <Select
-            variant="dark"
-            value={sort}
-            onChange={(v) => setSort(v as 'latest' | 'rating')}
-            options={[
-              { value: 'latest', label: '최신순' },
-              { value: 'rating', label: '별점 높은 순' },
-            ]}
-          />
+          <HeaderTitle>커뮤니티</HeaderTitle>
+          <HeaderSub>다녀온 곳 이야기, 궁금한 점, 사우나 수다</HeaderSub>
+          <Tabs>
+            {[{ key: null, label: '전체' }, ...CATEGORIES].map((c) => (
+              <Tab key={c.label} $active={c.key === category} onClick={() => setCategory(c.key)}>{c.label}</Tab>
+            ))}
+          </Tabs>
         </HeaderInner>
       </Header>
 
       <Body>
-        <Grid>
-          {loading ? (
-            Array.from({ length: 12 }).map((_, i) => (
-              <SkeletonCard key={i}>
-                <div style={{ display: 'flex', borderBottom: '1px solid #f0f0f0' }}>
-                  <SkeletonThumb />
-                  <div style={{ flex: 1, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <SkeletonLine $w="60%" />
-                    <SkeletonLine $w="80%" />
-                  </div>
-                </div>
-                <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <SkeletonLine />
-                  <SkeletonLine $w="90%" />
-                  <SkeletonLine $w="40%" />
-                </div>
-              </SkeletonCard>
-            ))
-          ) : reviews.length === 0 ? (
-            <EmptyState>
-              <p style={{ fontSize: 16, fontWeight: 700, marginBottom: 8 }}>아직 후기가 없습니다.</p>
-              <p style={{ fontSize: 14 }}>사우나를 방문하고 첫 후기를 남겨보세요!</p>
-            </EmptyState>
-          ) : (
-            reviews.map((r) => (
-              <ReviewCard key={r.id}>
-                <CardTop>
-                  <PlaceThumb>
-                    <LazyImage
-                      src={getThumb(r.place)}
-                      alt={r.place.name}
-                      fallback="/place-placeholder.svg"
-                    />
-                  </PlaceThumb>
-                  <PlaceInfo>
-                    <PlaceName onClick={() => router.push(`/place/${r.place.id}`)}>
-                      {r.place.name}
-                    </PlaceName>
-                    {getAddr(r.place) && (
-                      <PlaceAddr>
-                        <RiMapPin2Line size={11} />
-                        {getAddr(r.place)}
-                      </PlaceAddr>
-                    )}
-                    <Stars>
-                      {[1,2,3,4,5].map((n) =>
-                        n <= r.rating
-                          ? <RiStarFill key={n} size={13} color="#EAB308" />
-                          : <RiStarLine key={n} size={13} color="#D1D5DB" />
-                      )}
-                    </Stars>
-                  </PlaceInfo>
-                </CardTop>
-
-                <CardBody>
-                  <ReviewText>{r.body}</ReviewText>
-                  <CardMeta>
-                    <UserInfo>
-                      <Avatar><RiUserLine size={13} /></Avatar>
-                      <UserName>{r.user?.nickname ?? r.author_name ?? '익명'}</UserName>
-                    </UserInfo>
-                    <DateInfo>
-                      <RiCalendarLine size={12} />
-                      {r.visited_at
-                        ? `${new Date(r.visited_at).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long' })} 방문`
-                        : formatDate(r.created_at)}
-                    </DateInfo>
-                  </CardMeta>
-                </CardBody>
-              </ReviewCard>
-            ))
-          )}
-        </Grid>
-
-        {meta.total_pages > 1 && (
-          <Pagination>
-            <PageBtn onClick={() => setPage((p) => p - 1)} disabled={page === 1}>
-              <RiArrowLeftLine size={14} />
-            </PageBtn>
-            {Array.from({ length: Math.min(meta.total_pages, 10) }, (_, i) => {
-              const n = Math.max(1, Math.min(page - 4, meta.total_pages - 9)) + i;
-              return (
-                <PageBtn key={n} $active={n === page} onClick={() => setPage(n)}>{n}</PageBtn>
-              );
-            })}
-            <PageBtn onClick={() => setPage((p) => p + 1)} disabled={page === meta.total_pages}>
-              <RiArrowRightLine size={14} />
-            </PageBtn>
-          </Pagination>
+        {posts === null ? (
+          <List>{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} />)}</List>
+        ) : posts.length === 0 ? (
+          <Empty>
+            <strong>{failed ? '글을 불러오지 못했어요' : '아직 글이 없어요'}</strong>
+            {failed ? '잠시 후 다시 시도해 주세요.' : '다녀온 곳은 장소 페이지에서 후기로 남길 수 있어요.'}
+          </Empty>
+        ) : (
+          <List>
+            {posts.map((p) => (
+              <Link key={p.id} href={`/reviews/${p.id}`}>
+                <Card>
+                  <PostHead post={p} />
+                  {p.place && (
+                    <PlaceLine>
+                      <RiMapPin2Fill size={13} />
+                      <span>{p.place.name}</span>
+                      {p.rating != null && <StarRow value={p.rating} size={12} />}
+                    </PlaceLine>
+                  )}
+                  {p.body && <Text $clamp>{p.body}</Text>}
+                  {p.images.length > 0 && (
+                    <Thumbs>
+                      {p.images.slice(0, 3).map((src, i) => (
+                        <Thumb key={src}>
+                          <img src={src} alt="" loading="lazy" />
+                          {i === 2 && p.images.length > 3 && <MoreCount>+{p.images.length - 3}</MoreCount>}
+                        </Thumb>
+                      ))}
+                    </Thumbs>
+                  )}
+                  <Foot>
+                    {p.liked ? <RiHeart3Fill size={15} color="#A62121" /> : <RiHeart3Line size={15} />}
+                    {p.likes_count}
+                    <RiChat3Line size={14} style={{ marginLeft: 10 }} />
+                    {p.comments_count}
+                  </Foot>
+                </Card>
+              </Link>
+            ))}
+          </List>
+        )}
+        {next && posts && posts.length > 0 && (
+          <LoadMore onClick={more} disabled={loadingMore}>{loadingMore ? '불러오는 중...' : '더 보기'}</LoadMore>
         )}
       </Body>
-
       <Footer />
     </PageWrap>
-  );
-}
-
-export default function ReviewsPage() {
-  return (
-    <Suspense fallback={null}>
-      <ReviewsContent />
-    </Suspense>
   );
 }

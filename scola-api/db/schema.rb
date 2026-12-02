@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_11_27_000000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_02_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -39,6 +39,16 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_27_000000) do
     t.index ["lesson_id", "student_id", "date"], name: "index_attendances_on_lesson_id_and_student_id_and_date", unique: true
     t.index ["lesson_id"], name: "index_attendances_on_lesson_id"
     t.index ["student_id"], name: "index_attendances_on_student_id"
+  end
+
+  create_table "blocks", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "blocked_user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["blocked_user_id"], name: "index_blocks_on_blocked_user_id"
+    t.index ["user_id", "blocked_user_id"], name: "index_blocks_on_user_id_and_blocked_user_id", unique: true
+    t.index ["user_id"], name: "index_blocks_on_user_id"
   end
 
   create_table "bookmarks", force: :cascade do |t|
@@ -183,9 +193,43 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_27_000000) do
     t.index ["slug"], name: "index_posts_on_slug", unique: true
   end
 
+  create_table "reports", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "target_type", null: false
+    t.bigint "target_id", null: false
+    t.string "reason"
+    t.datetime "resolved_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["target_type", "target_id"], name: "index_reports_on_target"
+    t.index ["user_id", "target_type", "target_id"], name: "index_reports_on_user_id_and_target_type_and_target_id", unique: true
+    t.index ["user_id"], name: "index_reports_on_user_id"
+  end
+
+  create_table "review_comments", force: :cascade do |t|
+    t.bigint "review_id", null: false
+    t.bigint "user_id", null: false
+    t.text "body", null: false
+    t.datetime "hidden_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["review_id"], name: "index_review_comments_on_review_id"
+    t.index ["user_id"], name: "index_review_comments_on_user_id"
+  end
+
+  create_table "review_likes", force: :cascade do |t|
+    t.bigint "review_id", null: false
+    t.bigint "user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["review_id", "user_id"], name: "index_review_likes_on_review_id_and_user_id", unique: true
+    t.index ["review_id"], name: "index_review_likes_on_review_id"
+    t.index ["user_id"], name: "index_review_likes_on_user_id"
+  end
+
   create_table "reviews", force: :cascade do |t|
     t.bigint "user_id"
-    t.bigint "place_id", null: false
+    t.bigint "place_id"
     t.text "body"
     t.integer "rating"
     t.date "visited_at"
@@ -193,6 +237,12 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_27_000000) do
     t.datetime "updated_at", null: false
     t.string "author_name"
     t.string "tags", default: [], array: true
+    t.string "category", default: "visit", null: false
+    t.string "images", default: [], null: false, array: true
+    t.integer "likes_count", default: 0, null: false
+    t.integer "comments_count", default: 0, null: false
+    t.datetime "hidden_at"
+    t.index ["category", "id"], name: "index_reviews_on_category_and_id"
     t.index ["place_id"], name: "index_reviews_on_place_id"
     t.index ["user_id"], name: "index_reviews_on_user_id"
   end
@@ -244,12 +294,16 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_27_000000) do
     t.datetime "updated_at", null: false
     t.string "name"
     t.boolean "admin", default: false, null: false
+    t.datetime "banned_at"
+    t.datetime "community_agreed_at"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
   end
 
   add_foreign_key "attendances", "lessons"
   add_foreign_key "attendances", "students"
+  add_foreign_key "blocks", "users"
+  add_foreign_key "blocks", "users", column: "blocked_user_id"
   add_foreign_key "bookmarks", "places"
   add_foreign_key "bookmarks", "users"
   add_foreign_key "lesson_enrollments", "lessons"
@@ -257,6 +311,11 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_27_000000) do
   add_foreign_key "lessons", "users"
   add_foreign_key "place_events", "places"
   add_foreign_key "place_suggestions", "places"
+  add_foreign_key "reports", "users"
+  add_foreign_key "review_comments", "reviews"
+  add_foreign_key "review_comments", "users"
+  add_foreign_key "review_likes", "reviews"
+  add_foreign_key "review_likes", "users"
   add_foreign_key "reviews", "places"
   add_foreign_key "reviews", "users"
   add_foreign_key "students", "users"

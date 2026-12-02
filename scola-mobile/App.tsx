@@ -12,6 +12,10 @@ import WebTabScreen from './src/screens/WebTabScreen';
 import SearchScreen from './src/screens/SearchScreen';
 import MyScreen from './src/screens/MyScreen';
 import SavedScreen from './src/screens/SavedScreen';
+import CommunityScreen from './src/screens/CommunityScreen';
+import CommunityPostScreen from './src/screens/CommunityPostScreen';
+import CommunityWriteScreen from './src/screens/CommunityWriteScreen';
+import BlockedScreen from './src/screens/BlockedScreen';
 import IntroSplash from './src/components/IntroSplash';
 import { colors } from './src/config';
 import type { RootStackParamList, TabParamList } from './src/navigation';
@@ -25,7 +29,7 @@ const TABS: { name: keyof TabParamList; label: string; icon: keyof typeof Ionico
   { name: 'Home', label: '홈', icon: 'home' },
   { name: 'Map', label: '지도', icon: 'map', path: '/map' },
   { name: 'Search', label: '찾기', icon: 'search' },
-  { name: 'Posts', label: '매거진', icon: 'book', path: '/posts' },
+  { name: 'Community', label: '커뮤니티', icon: 'chatbubbles' },
   { name: 'My', label: '내 정보', icon: 'person' },
 ];
 
@@ -52,6 +56,7 @@ function Tabs() {
             if (t.path) return <WebTabScreen path={t.path} />;
             if (t.name === 'Search') return <SearchScreen />;
             if (t.name === 'My') return <MyScreen />;
+            if (t.name === 'Community') return <CommunityScreen />;
             return <HomeScreen />;
           }}
         </Tab.Screen>
@@ -72,6 +77,21 @@ export default function App() {
             name="Saved"
             component={SavedScreen}
             options={{ title: '저장한 곳', headerTintColor: colors.primary, headerBackTitle: '뒤로' }}
+          />
+          <Stack.Screen
+            name="CommunityPost"
+            component={CommunityPostScreen}
+            options={{ title: '커뮤니티', headerTintColor: colors.primary, headerBackTitle: '뒤로' }}
+          />
+          <Stack.Screen
+            name="CommunityWrite"
+            component={CommunityWriteScreen}
+            options={{ title: '글쓰기', headerTintColor: colors.primary, headerBackTitle: '취소' }}
+          />
+          <Stack.Screen
+            name="Blocked"
+            component={BlockedScreen}
+            options={{ title: '차단한 사용자', headerTintColor: colors.primary, headerBackTitle: '뒤로' }}
           />
           <Stack.Screen
             name="Web"

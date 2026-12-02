@@ -6,7 +6,7 @@ module Api
       # GET /reviews  (전체 후기)
       def all
         order = params[:sort] == 'rating' ? { rating: :desc, created_at: :desc } : { created_at: :desc }
-        reviews = Review.includes(:user, :place)
+        reviews = Review.visit.visible.includes(:user, :place)
                         .order(order)
                         .page(params[:page]).per(params[:per] || 12)
         render json: {
@@ -17,7 +17,7 @@ module Api
 
       # GET /api/v1/me/reviews
       def mine
-        reviews = current_user.reviews.includes(:place).order(created_at: :desc)
+        reviews = current_user.reviews.visit.includes(:place).order(created_at: :desc)
                               .page(params[:page]).per(params[:per] || 12)
         render json: {
           data: reviews.map { |r| serialize(r, with_place: true) },
@@ -28,7 +28,7 @@ module Api
       # GET /places/:place_id/reviews
       def index
         place = Place.find(params[:place_id])
-        reviews = place.reviews.includes(:user).order(created_at: :desc)
+        reviews = place.reviews.visit.visible.includes(:user).order(created_at: :desc)
         render json: {
           data: reviews.map { |r| serialize(r) },
           meta: { total: reviews.size }

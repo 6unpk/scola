@@ -25,6 +25,23 @@ Rails.application.routes.draw do
   delete 'api/v1/me/bookmarks/:place_id', to: 'api/v1/bookmarks#destroy'
   get 'places/:id/details', to: 'api/v1/place_details#show'
 
+  scope 'api/v1', controller: 'api/v1/community' do
+    get    'community/posts', action: :index
+    post   'community/posts', action: :create
+    get    'community/posts/:id', action: :show
+    delete 'community/posts/:id', action: :destroy
+    post   'community/posts/:id/comments', action: :create_comment
+    delete 'community/comments/:id', action: :destroy_comment
+    put    'community/posts/:id/like', action: :like
+    delete 'community/posts/:id/like', action: :unlike
+    post   'community/uploads', action: :upload
+    post   'community/agreement', action: :agree
+    post   'reports', action: :report
+    get    'me/blocks', action: :blocks
+    put    'me/blocks/:user_id', action: :block
+    delete 'me/blocks/:user_id', action: :unblock
+  end
+
   # 조회수 증가
   post 'posts/:slug/view', to: 'posts#view'
   post 'posts/:slug/like', to: 'posts#like'

@@ -71,16 +71,18 @@ ActiveAdmin.register_page "Dashboard" do
           end
         end
 
-        panel "신규 리뷰" do
+        panel "신규 커뮤니티 글" do
+          open_reports = Report.open.count
+          para link_to("처리 전 신고 #{open_reports}건", admin_reports_path), class: (open_reports.positive? ? "flash flash_error" : nil)
           recent = Review.includes(:place, :user).order(created_at: :desc).limit(5)
           if recent.any?
             table_for recent do
-              column("장소") { |r| link_to(r.place.name, admin_place_path(r.place)) }
+              column("장소") { |r| r.place ? link_to(r.place.name, admin_place_path(r.place)) : Review::CATEGORY_LABELS.fetch(r.category, "") }
               column("작성자") { |r| r.display_name }
               column("별점") { |r| r.rating }
               column("작성일") { |r| r.created_at.strftime("%Y-%m-%d") }
             end
-            para link_to("전체 리뷰 보기", admin_reviews_path)
+            para link_to("전체 글 보기", admin_reviews_path)
           else
             para "리뷰가 없습니다."
           end

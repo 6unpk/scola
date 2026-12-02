@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import {
   RiUserLine, RiMailLine, RiStarFill, RiMapPin2Line,
   RiCalendarLine, RiDeleteBin6Line, RiArrowLeftLine, RiArrowRightLine,
-  RiArrowDownSLine, RiLockPasswordLine, RiPencilLine, RiHeart3Fill,
+  RiArrowDownSLine, RiLockPasswordLine, RiPencilLine, RiHeart3Fill, RiUserUnfollowLine,
 } from '@remixicon/react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -137,6 +137,17 @@ export default function MyPage() {
     }
   };
 
+  const handleWithdraw = async () => {
+    if (!confirm('탈퇴하면 계정, 후기, 커뮤니티 글과 댓글, 저장한 곳이 모두 삭제되고 되돌릴 수 없습니다. 탈퇴할까요?')) return;
+    try {
+      await api.delete('/api/v1/users');
+      logout();
+      router.replace('/');
+    } catch {
+      alert('탈퇴에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+    }
+  };
+
   const formatDate = (iso: string) =>
     new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
 
@@ -226,6 +237,12 @@ export default function MyPage() {
                 </FormActions>
               </AccordionBody>
             )}
+          </AccordionRow>
+
+          <AccordionRow>
+            <AccordionTrigger $open={false} onClick={handleWithdraw}>
+              <span><RiUserUnfollowLine size={15} />회원 탈퇴</span>
+            </AccordionTrigger>
           </AccordionRow>
         </Card>
 

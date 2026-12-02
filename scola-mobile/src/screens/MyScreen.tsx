@@ -14,7 +14,6 @@ const GROUPS: { title: string; rows: Row[] }[] = [
     title: '둘러보기',
     rows: [
       { label: '사우나 즐기는 법', icon: 'book-outline', path: '/guide' },
-      { label: '전체 후기', icon: 'chatbubble-ellipses-outline', path: '/reviews' },
       { label: '스콜라 소개', icon: 'information-circle-outline', path: '/about' },
     ],
   },
@@ -76,6 +75,20 @@ export default function MyScreen() {
             {auth && savedCount > 0 && <Text style={styles.count}>{savedCount}곳</Text>}
             <Ionicons name="chevron-forward" size={16} color={colors.gray400} />
           </Pressable>
+          {auth && (
+            <>
+              <Pressable style={({ pressed }) => [styles.row, styles.rowTopDivider, pressed && styles.pressed]} onPress={() => nav.navigate('Blocked')}>
+                <Ionicons name="ban-outline" size={19} color={colors.gray700} />
+                <Text style={styles.rowText}>차단한 사용자</Text>
+                <Ionicons name="chevron-forward" size={16} color={colors.gray400} />
+              </Pressable>
+              <Pressable style={({ pressed }) => [styles.row, styles.rowTopDivider, pressed && styles.pressed]} onPress={() => nav.navigate('Web', { path: '/mypage', title: '내 정보' })}>
+                <Ionicons name="person-remove-outline" size={19} color={colors.gray700} />
+                <Text style={styles.rowText}>회원 탈퇴</Text>
+                <Ionicons name="chevron-forward" size={16} color={colors.gray400} />
+              </Pressable>
+            </>
+          )}
         </View>
 
         {GROUPS.map((g) => (
@@ -123,6 +136,7 @@ const styles = StyleSheet.create({
   list: { marginHorizontal: 16, backgroundColor: colors.white, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.gray100, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, height: 52 },
   rowDivider: { borderBottomWidth: 1, borderBottomColor: colors.gray100 },
+  rowTopDivider: { borderTopWidth: 1, borderTopColor: colors.gray100 },
   rowText: { flex: 1, fontSize: 15, color: colors.dark },
   count: { fontSize: 14, fontWeight: '700', color: colors.primary },
 });

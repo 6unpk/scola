@@ -3,7 +3,7 @@ namespace :places do
   task refresh_ratings: :environment do
     updated = 0
     Place.joins(:reviews).distinct.find_each do |place|
-      scope = place.reviews
+      scope = place.reviews.visit.visible
       avg   = scope.average(:rating)
       place.update_columns(rating: avg&.round(1), review_count: scope.count)
       updated += 1

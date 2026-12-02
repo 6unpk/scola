@@ -53,7 +53,7 @@ class Api::V1::RegistrationsController < Devise::RegistrationsController
   end
 
   def destroy
-    user = authenticate_user_from_token
+    user = current_user
     if user
       user.destroy
       render json: {
@@ -68,18 +68,6 @@ class Api::V1::RegistrationsController < Devise::RegistrationsController
 
   private
 
-  def authenticate_user_from_token
-    token = request.headers['Authorization']&.split(' ')&.last
-    return nil unless token
-
-    begin
-      decoded = Warden::JWTAuth::UserDecoder.new.call(token, :user, nil)
-      decoded
-    rescue JWT::DecodeError, Warden::JWTAuth::Errors::RevokedToken
-      nil
-    end
-  end
-
   def user_params
     params.require(:user).permit(:email, :password, :password_confirmation, :current_password, :name)
   end
@@ -90,7 +78,7 @@ class Api::V1::RegistrationsController < Devise::RegistrationsController
     header = request.headers['Authorization']&.split(' ', 2)&.last
     return nil unless header
 
-    secret = Rails.application.credentials.secret_key_base
+    secret = ENV.fetch('DEVISE_JWT_SECRET_KEY') { Rails.application.credentials.secret_key_base }
     begin
       payload, = JWT.decode(header, secret, true, algorithms: ['HS256'])
       user_id = payload['sub']

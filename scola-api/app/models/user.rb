@@ -9,9 +9,22 @@ class User < ApplicationRecord
   has_many :lessons, dependent: :destroy
   has_many :reviews, dependent: :destroy
   has_many :bookmarks, dependent: :delete_all
+  has_many :review_comments, dependent: :destroy
+  has_many :review_likes, dependent: :destroy
+  has_many :reports, dependent: :delete_all
+  has_many :blocks, dependent: :delete_all
+  has_many :blocked_by, class_name: "Block", foreign_key: :blocked_user_id, dependent: :delete_all
+
+  def banned?
+    banned_at.present?
+  end
+
+  def blocked_user_ids
+    blocks.pluck(:blocked_user_id)
+  end
 
   def self.ransackable_attributes(_auth_object = nil)
-    %w[admin created_at email id name]
+    %w[admin banned_at created_at email id name]
   end
 
   def self.ransackable_associations(_auth_object = nil)

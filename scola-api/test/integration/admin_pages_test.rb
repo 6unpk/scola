@@ -5,7 +5,7 @@ class AdminPagesTest < ActionDispatch::IntegrationTest
   self.fixture_table_names = []
 
   PAGES = %w[/admin /admin/traffic /admin/site_search /admin/statistics /admin/data_quality?check=short_description
-             /admin/data_quality /admin/reviews /admin/users /admin/places /admin/posts /admin/place_suggestions].freeze
+             /admin/data_quality /admin/reviews /admin/review_comments /admin/reports /admin/users /admin/places /admin/posts /admin/place_suggestions].freeze
 
   setup do
     @admin = User.create!(email: "admin@example.com", password: "password123", name: "a", admin: true)
@@ -15,6 +15,11 @@ class AdminPagesTest < ActionDispatch::IntegrationTest
     PlaceEvent.create!(place: @place, event_type: "call")
     PlaceEvent.create!(place: @place, event_type: "share")
     Review.create!(place: @place, rating: 5, author_name: "손님", body: "좋아요")
+    @member = User.create!(email: "m@example.com", password: "password123", name: "회원")
+    @free = Review.create!(category: "free", body: "자유글", user: @member)
+    comment = ReviewComment.create!(review: @free, user: @admin, body: "댓글")
+    Report.create!(user: @admin, target: @free, reason: "광고")
+    Report.create!(user: @member, target: comment, reason: "욕설")
     @post = Post.create!(title: "글", slug: "test-post", body: "본문", published: true, published_at: 3.days.ago)
     SearchDaily.record("서울 사우나", zero: false)
     SearchDaily.record("없는말", zero: true)
@@ -95,5 +100,21 @@ class AdminPagesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, "테스트탕"
     assert_not_includes response.body, "온전한탕"
+  end
+
+  test "community moderation actions" do
+    get "/admin/reviews/#{@free.id}"
+    assert_response :success
+    put "/admin/reviews/#{@free.id}/hide"
+    assert @free.reload.hidden_at
+    put "/admin/reviews/#{@free.id}/unhide"
+    assert_nil @free.reload.hidden_at
+    put "/admin/reports/#{Report.first.id}/resolve"
+    assert Report.first.reload.resolved_at
+    put "/admin/users/#{@member.id}/ban"
+    assert @member.reload.banned_at
+    assert @free.reload.hidden_at
+    get "/admin/users/#{@member.id}"
+    assert_response :success
   end
 end

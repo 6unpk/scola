@@ -1,26 +1,26 @@
 import type { Metadata } from 'next';
-import ReviewsPage from './content';
+import CommunityFeed from './content';
 
 export const metadata: Metadata = {
-  title: '이용 후기',
-  description: '전국 사우나, 찜질방, 스파 이용자들의 생생한 후기를 확인하세요.',
+  title: '커뮤니티',
+  description: '사우나, 찜질방 다녀온 이야기와 질문, 수다를 나누는 스콜라 커뮤니티입니다.',
   alternates: { canonical: 'https://scola.kr/reviews' },
   openGraph: {
     siteName: '스콜라',
-    title: '이용 후기 | 스콜라',
-    description: '전국 사우나, 찜질방, 스파 이용자들의 생생한 후기를 확인하세요.',
+    title: '커뮤니티 | 스콜라',
+    description: '사우나, 찜질방 다녀온 이야기와 질문, 수다를 나누는 스콜라 커뮤니티입니다.',
     url: 'https://scola.kr/reviews',
     type: 'website',
-    images: [{ url: 'https://scola.kr/og-image.png', width: 1200, height: 630, alt: '스콜라 - 이용 후기' }],
+    images: [{ url: 'https://scola.kr/og-image.png', width: 1200, height: 630, alt: '스콜라 - 커뮤니티' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: '이용 후기 | 스콜라',
-    description: '전국 사우나, 찜질방, 스파 이용자들의 생생한 후기를 확인하세요.',
+    title: '커뮤니티 | 스콜라',
+    description: '사우나, 찜질방 다녀온 이야기와 질문, 수다를 나누는 스콜라 커뮤니티입니다.',
     images: ['https://scola.kr/og-image.png'],
   },
 };
 
 export default function Page() {
-  return <ReviewsPage />;
+  return <CommunityFeed />;
 }
