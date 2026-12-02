@@ -5,6 +5,7 @@ import { colors, radius } from '../config';
 import type { RootNavigation } from '../navigation';
 import DarkHeader from '../components/DarkHeader';
 import { useAuth } from '../auth';
+import { useBookmarks } from '../bookmarks';
 
 type Row = { label: string; icon: keyof typeof Ionicons.glyphMap; path?: string; url?: string };
 
@@ -36,6 +37,7 @@ const GROUPS: { title: string; rows: Row[] }[] = [
 export default function MyScreen() {
   const nav = useNavigation<RootNavigation>();
   const auth = useAuth();
+  const savedCount = useBookmarks().places.length;
 
   const open = (row: Row) => {
     if (row.url) Linking.openURL(row.url).catch(() => {});
@@ -51,7 +53,7 @@ export default function MyScreen() {
           <Image source={require('../../assets/splash/shark.png')} style={styles.mascot} resizeMode="contain" />
           <View style={{ flex: 1 }}>
             <Text style={styles.cardTitle}>{auth ? `${auth.user?.nickname ?? '회원'}님` : '저장한 곳, 내가 쓴 후기'}</Text>
-            <Text style={styles.cardSub}>{auth ? '저장한 곳, 내가 쓴 후기, 계정 설정' : '로그인하면 마음에 드는 곳을 저장하고 후기를 남길 수 있어요'}</Text>
+            <Text style={styles.cardSub}>{auth ? '내가 쓴 후기, 계정 설정' : '로그인하면 마음에 드는 곳을 저장하고 후기를 남길 수 있어요'}</Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.gray400} />
         </Pressable>
@@ -66,6 +68,15 @@ export default function MyScreen() {
             </Pressable>
           </View>
         )}
+
+        <View style={[styles.list, { marginTop: 16 }]}>
+          <Pressable style={({ pressed }) => [styles.row, pressed && styles.pressed]} onPress={() => nav.navigate('Saved')}>
+            <Ionicons name="heart" size={19} color={colors.primary} />
+            <Text style={styles.rowText}>저장한 곳</Text>
+            {auth && savedCount > 0 && <Text style={styles.count}>{savedCount}곳</Text>}
+            <Ionicons name="chevron-forward" size={16} color={colors.gray400} />
+          </Pressable>
+        </View>
 
         {GROUPS.map((g) => (
           <View key={g.title} style={styles.group}>
@@ -113,4 +124,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, height: 52 },
   rowDivider: { borderBottomWidth: 1, borderBottomColor: colors.gray100 },
   rowText: { flex: 1, fontSize: 15, color: colors.dark },
+  count: { fontSize: 14, fontWeight: '700', color: colors.primary },
 });

@@ -72,7 +72,7 @@ export default function MyPage() {
   const [pwSaving, setPwSaving] = useState(false);
 
   useEffect(() => {
-    if (!token) router.replace('/login?redirect=/mypage');
+    if (!useAuthStore.getState().token) router.replace('/login?redirect=/mypage');
   }, [token, router]);
 
   const fetchReviews = useCallback(async () => {

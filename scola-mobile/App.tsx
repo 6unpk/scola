@@ -11,6 +11,7 @@ import WebScreen from './src/screens/WebScreen';
 import WebTabScreen from './src/screens/WebTabScreen';
 import SearchScreen from './src/screens/SearchScreen';
 import MyScreen from './src/screens/MyScreen';
+import SavedScreen from './src/screens/SavedScreen';
 import IntroSplash from './src/components/IntroSplash';
 import { colors } from './src/config';
 import type { RootStackParamList, TabParamList } from './src/navigation';
@@ -67,6 +68,11 @@ export default function App() {
         <StatusBar style="dark" />
         <Stack.Navigator>
           <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
+          <Stack.Screen
+            name="Saved"
+            component={SavedScreen}
+            options={{ title: '저장한 곳', headerTintColor: colors.primary, headerBackTitle: '뒤로' }}
+          />
           <Stack.Screen
             name="Web"
             options={({ route }) => ({ title: route.params.title, headerTintColor: colors.primary, headerBackTitle: '뒤로' })}

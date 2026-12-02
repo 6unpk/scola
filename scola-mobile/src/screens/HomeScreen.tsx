@@ -96,7 +96,7 @@ export default function HomeScreen() {
         {auth && (
           <Section
             title={auth.user?.nickname ? `${auth.user.nickname}님이 저장한 곳` : '저장한 곳'}
-            onMore={saved.length > 0 ? () => openWeb('/mypage', '내 정보') : undefined}
+            onMore={saved.length > 0 ? () => nav.navigate('Saved') : undefined}
           >
             {saved.length > 0 ? (
               <FlatList

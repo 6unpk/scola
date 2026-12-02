@@ -12,6 +12,7 @@ export type TabParamList = {
 export type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabParamList>;
   Web: { path: string; title: string };
+  Saved: undefined;
 };
 
 export type RootNavigation = NativeStackNavigationProp<RootStackParamList>;
