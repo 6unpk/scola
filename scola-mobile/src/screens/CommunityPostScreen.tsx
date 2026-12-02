@@ -3,7 +3,7 @@ import {
   ActivityIndicator, Alert, Dimensions, FlatList, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView,
   StyleSheet, Text, TextInput, View,
 } from 'react-native';
-import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { PostHead, Stars } from '../components/PostCard';
@@ -42,7 +42,7 @@ export default function CommunityPostScreen() {
     }
   }, [id]);
 
-  useEffect(() => { load(); }, [load]);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const login = () => nav.navigate('Web', { path: '/login', title: '로그인' });
   const fail = (e: unknown) => Alert.alert('알림', e instanceof Error ? e.message : '잠시 후 다시 시도해 주세요.');
@@ -78,6 +78,9 @@ export default function CommunityPostScreen() {
     if (post.mine) {
       setSheet({
         options: [{
+          label: '글 수정',
+          onPress: () => nav.navigate('CommunityWrite', { editId: post.id }),
+        }, {
           label: '글 삭제', danger: true,
           onPress: () => Alert.alert('글을 삭제할까요?', '삭제하면 되돌릴 수 없어요.', [
             { text: '취소', style: 'cancel' },

@@ -76,6 +76,10 @@ export async function createPost(post: NewPost) {
   return (await request<{ data: CommunityPost }>('/api/v1/community/posts', { method: 'POST', body: JSON.stringify({ post }) })).data;
 }
 
+export async function updatePost(id: number, post: Omit<NewPost, 'category'>) {
+  return (await request<{ data: CommunityPost }>(`/api/v1/community/posts/${id}`, { method: 'PATCH', body: JSON.stringify({ post }) })).data;
+}
+
 export function deletePost(id: number) {
   return request<void>(`/api/v1/community/posts/${id}`, { method: 'DELETE' });
 }

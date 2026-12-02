@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import api from '@/lib/api';
-import { useAuthStore } from '@/store/authStore';
+import { setRemember, useAuthStore } from '@/store/authStore';
 
 // 서버 에러 -> 사용자 친화적 메시지 변환
 function parseAuthError(error: unknown): string {
@@ -27,7 +27,8 @@ function parseAuthError(error: unknown): string {
 export function useLogin() {
   const setAuth = useAuthStore((s) => s.setAuth);
   return useMutation({
-    mutationFn: async ({ email, password }: { email: string; password: string }) => {
+    mutationFn: async ({ email, password, remember = true }: { email: string; password: string; remember?: boolean }) => {
+      setRemember(remember);
       try {
         const { data } = await api.post('/api/v1/users/sign_in', { user: { email, password } });
         return data.data;
@@ -45,6 +46,7 @@ export function useRegister() {
     mutationFn: async ({
       email, password, password_confirmation, name,
     }: { email: string; password: string; password_confirmation: string; name: string }) => {
+      setRemember(true);
       try {
         const { data } = await api.post('/api/v1/users', {
           user: { email, password, password_confirmation, name },

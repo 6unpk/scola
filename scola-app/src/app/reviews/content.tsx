@@ -8,7 +8,7 @@ import Footer from '@/components/layout/Footer';
 import UserAvatar from '@/components/ui/UserAvatar';
 import { boardDate, fetchBoard, postTitle, type BoardPage } from '@/lib/community';
 import {
-  BoardDesc, BoardInfo, BoardTitle, Body, Btn, CommentCount, EmptyRow, Icon, MobileMeta, NewBadge, PageLink, PageWrap,
+  BoardBottom, BoardDesc, BoardInfo, BoardTitle, Body, Btn, BtnLink, CommentCount, EmptyRow, Icon, MobileMeta, NewBadge, PageLink, PageWrap,
   Pager, SearchForm, Subject, SubjectLink, Table,
 } from './styles';
 
@@ -45,7 +45,7 @@ function Board() {
   return (
     <Body>
       <BoardTitle>다녀왔어요</BoardTitle>
-      <BoardDesc>사우나, 찜질방 다녀온 이야기를 나눠요. 글은 장소 페이지의 후기 쓰기로 남길 수 있어요.</BoardDesc>
+      <BoardDesc>사우나, 찜질방 다녀온 이야기를 나눠요.</BoardDesc>
 
       <BoardInfo>
         <span>전체 <strong>{meta?.total.toLocaleString() ?? '-'}</strong>건</span>
@@ -96,6 +96,8 @@ function Board() {
           )}
         </tbody>
       </Table>
+
+      <BoardBottom><BtnLink $primary href="/reviews/write">글쓰기</BtnLink></BoardBottom>
 
       {meta && meta.total_pages > 1 && (
         <Pager aria-label="페이지">

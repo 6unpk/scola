@@ -10,11 +10,32 @@ class PlacesController < ApplicationController
     '전라도' => ['전북특별자치도', '전라북도', '전라남도'],
     '경상도' => ['경상북도', '경상남도'],
     '충청도' => ['충청북도', '충청남도'],
+    '제주도' => ['제주특별자치도'],
+    '강원도' => ['강원특별자치도', '강원도'],
+    '전라북도' => ['전북특별자치도', '전라북도'],
+    '서울시' => ['서울특별시', '서울 '],
+    '부산시' => ['부산광역시', '부산 '],
+    '인천시' => ['인천광역시', '인천 '],
+    '대구시' => ['대구광역시', '대구 '],
+    '대전시' => ['대전광역시', '대전 '],
+    '광주시' => ['광주광역시', '경기도 광주시', '경기 광주시'],
+    '울산시' => ['울산광역시', '울산 '],
+  }.freeze
+
+  SEARCH_SYNONYMS = {
+    '스타필드' => ['아쿠아필드'],
+    '여성전용' => ['여성'],
+    '여탕' => ['여성'],
+    '찜질' => ['찜질'],
+    '불한증막' => ['한증막', '불가마'],
+    '한증막' => ['불가마'],
+    '숯가마' => ['참숯'],
   }.freeze
 
   SEARCH_CATEGORY_WORDS = {
     '사우나' => 'sauna', '목욕탕' => 'bath', '찜질방' => 'jjimjilbang', '스파' => 'spa',
     '세신' => 'seshin', '세신샵' => 'seshin', '호텔' => 'hotel', '워터파크' => 'waterpark',
+    '찜질' => 'jjimjilbang', '목욕' => 'bath', '숙박' => 'hotel', '때밀이' => 'seshin',
   }.freeze
 
   REGION_PREFIXES = {
@@ -231,15 +252,31 @@ class PlacesController < ApplicationController
   end
 
   def keyword_scope(scope, raw)
-    tokens = raw.to_s.gsub(/[ㄱ-ㅎㅏ-ㅣ]+/, " ").split.uniq
+    tokens = raw.to_s.gsub(/[ㄱ-ㅎㅏ-ㅣ]+/, " ").split.uniq.flat_map { |t| split_glued(t) }.uniq
     return scope if tokens.empty?
 
     combined = tokens.reduce(scope) { |sc, t| sc.where(token_condition(t)) }
     return combined if tokens.size == 1 || combined.exists?
 
     places = tokens.select { |t| location_token?(t) }
-    return places.reduce(scope) { |sc, t| sc.where(token_condition(t)) } if places.any?
+    if places.any?
+      by_place = places.reduce(scope) { |sc, t| sc.where(token_condition(t)) }
+      return by_place if by_place.exists?
+    end
     scope.where(tokens.map { |t| token_condition(t) }.reduce(:or))
+  end
+
+  def token_hits?(token)
+    Place.where(token_condition(token)).exists?
+  end
+
+  def split_glued(token)
+    return [token] if token.length < 4 || token_hits?(token)
+    (2..token.length - 2).each do |i|
+      head, tail = token[0...i], token[i..]
+      return [head, tail] if token_hits?(head) && token_hits?(tail)
+    end
+    [token]
   end
 
   def location_token?(token)
@@ -251,6 +288,10 @@ class PlacesController < ApplicationController
   def token_condition(token)
     like = "%#{Place.sanitize_sql_like(token)}%"
     text = Place.where("name ILIKE :q OR address ILIKE :q OR road_address ILIKE :q", q: like)
+
+    SEARCH_SYNONYMS.fetch(token, []).each do |syn|
+      text = text.or(Place.where("name ILIKE :q OR address ILIKE :q OR road_address ILIKE :q", q: "%#{Place.sanitize_sql_like(syn)}%"))
+    end
 
     if token.length >= 3 && token.end_with?("역")
       stem = "%#{Place.sanitize_sql_like(token.delete_suffix('역'))}%"

@@ -181,15 +181,15 @@ export const Btn = styled.button<{ $primary?: boolean }>`
   &:disabled { opacity: 0.4; }
 `;
 
-export const BtnLink = styled(Link)`
+export const BtnLink = styled(Link)<{ $primary?: boolean }>`
   display: inline-flex;
   align-items: center;
   height: 38px;
   padding: 0 16px;
   border-radius: ${({ theme }) => theme.radius.sm};
-  border: 1px solid ${({ theme }) => theme.colors.gray200};
-  background: white;
-  color: ${({ theme }) => theme.colors.gray700};
+  border: 1px solid ${({ $primary, theme }) => ($primary ? theme.colors.primary : theme.colors.gray200)};
+  background: ${({ $primary, theme }) => ($primary ? theme.colors.primary : 'white')};
+  color: ${({ $primary, theme }) => ($primary ? 'white' : theme.colors.gray700)};
   font-size: 14px;
   font-weight: 600;
 `;
@@ -395,4 +395,171 @@ export const Missing = styled.div`
   padding: 80px 0;
   text-align: center;
   color: ${({ theme }) => theme.colors.gray500};
+`;
+
+export const BoardBottom = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+`;
+
+export const FormTable = styled.div`
+  margin-top: 20px;
+  border-top: 2px solid ${({ theme }) => theme.colors.dark};
+`;
+
+export const FormRow = styled.div`
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.gray200};
+
+  > label, > span {
+    padding: 14px 12px;
+    font-size: 14px;
+    font-weight: 700;
+    color: ${({ theme }) => theme.colors.gray700};
+    background: ${({ theme }) => theme.colors.gray50};
+  }
+  > div { padding: 10px 12px; min-width: 0; }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    grid-template-columns: 1fr;
+    > label, > span { padding: 10px 4px 0; background: none; }
+    > div { padding: 8px 4px 12px; }
+  }
+`;
+
+export const Required = styled.em`
+  font-style: normal;
+  color: ${({ theme }) => theme.colors.primary};
+  margin-left: 2px;
+`;
+
+export const TextInput = styled.input`
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid ${({ theme }) => theme.colors.gray200};
+  border-radius: ${({ theme }) => theme.radius.sm};
+  font-size: 16px;
+`;
+
+export const TextArea = styled.textarea`
+  width: 100%;
+  min-height: 240px;
+  padding: 12px;
+  border: 1px solid ${({ theme }) => theme.colors.gray200};
+  border-radius: ${({ theme }) => theme.radius.sm};
+  font-size: 16px;
+  line-height: 1.7;
+  font-family: inherit;
+  resize: vertical;
+`;
+
+export const Results = styled.ul`
+  margin-top: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.gray200};
+  border-radius: ${({ theme }) => theme.radius.sm};
+  max-height: 260px;
+  overflow-y: auto;
+  li button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid ${({ theme }) => theme.colors.gray100};
+    font-size: 14px;
+    &:hover { background: ${({ theme }) => theme.colors.gray50}; }
+    small { display: block; margin-top: 2px; font-size: 12px; color: ${({ theme }) => theme.colors.gray500}; }
+  }
+`;
+
+export const Picked = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  img { width: 44px; height: 44px; border-radius: ${({ theme }) => theme.radius.sm}; object-fit: cover; }
+  strong { font-size: 15px; font-weight: 800; }
+  small { display: block; font-size: 12px; color: ${({ theme }) => theme.colors.gray500}; }
+  button { margin-left: auto; font-size: 13px; color: ${({ theme }) => theme.colors.gray500}; text-decoration: underline; }
+`;
+
+export const StarPick = styled.div`
+  display: flex;
+  gap: 4px;
+  button { color: #D1D5DB; }
+  button[aria-pressed='true'] { color: #EAB308; }
+`;
+
+export const TagPick = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  button {
+    padding: 5px 12px;
+    border-radius: ${({ theme }) => theme.radius.full};
+    border: 1px solid ${({ theme }) => theme.colors.gray200};
+    font-size: 13px;
+    color: ${({ theme }) => theme.colors.gray700};
+  }
+  button[aria-pressed='true'] {
+    border-color: ${({ theme }) => theme.colors.primary};
+    background: ${({ theme }) => theme.colors.primaryLight};
+    color: ${({ theme }) => theme.colors.primary};
+    font-weight: 700;
+  }
+`;
+
+export const PhotoPick = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  > div, > label {
+    position: relative;
+    width: 88px;
+    height: 88px;
+    border-radius: ${({ theme }) => theme.radius.sm};
+    overflow: hidden;
+    background: ${({ theme }) => theme.colors.gray50};
+  }
+  img { width: 100%; height: 100%; object-fit: cover; }
+  > div button {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.6);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  > label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    border: 1px dashed ${({ theme }) => theme.colors.gray300};
+    color: ${({ theme }) => theme.colors.gray500};
+    font-size: 12px;
+    cursor: pointer;
+  }
+  input { display: none; }
+`;
+
+export const Notice = styled.p`
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: ${({ theme }) => theme.colors.primary};
+`;
+
+export const FormButtons = styled.div`
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 24px;
 `;

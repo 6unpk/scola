@@ -1,4 +1,5 @@
 import api from '@/lib/api';
+import { useAuthStore } from '@/store/authStore';
 
 export type Category = 'visit' | 'question' | 'free';
 
@@ -89,3 +90,49 @@ export function errorMessage(e: unknown): string {
   return data?.error ?? data?.errors?.join('\n') ?? '잠시 후 다시 시도해 주세요.';
 }
 
+
+export interface PostInput {
+  body: string;
+  rating: number;
+  place_id: number;
+  tags: string[];
+  images: string[];
+}
+
+export async function createVisit(input: PostInput) {
+  return (await api.post('/api/v1/community/posts', { post: { ...input, category: 'visit' } })).data.data as CommunityPost;
+}
+
+export async function updatePost(id: number, input: PostInput) {
+  return (await api.patch(`/api/v1/community/posts/${id}`, { post: input })).data.data as CommunityPost;
+}
+
+export interface PlaceHit { id: number; name: string; road_address: string | null; address: string | null; thumbnail: string | null }
+
+export async function searchPlaces(q: string) {
+  return (await api.get('/places', { params: { q, per: 8 } })).data.data as PlaceHit[];
+}
+
+async function shrink(file: File): Promise<Blob> {
+  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const scale = Math.min(1, 1600 / bitmap.width);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('변환 실패'))), 'image/jpeg', 0.8));
+}
+
+export async function uploadImage(file: File) {
+  const form = new FormData();
+  form.append('file', await shrink(file), 'photo.jpg');
+  const token = useAuthStore.getState().token;
+  const res = await fetch(`${api.defaults.baseURL}/api/v1/community/uploads`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: form,
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw { response: { status: res.status, data: json } };
+  return json.url as string;
+}

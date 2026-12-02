@@ -179,7 +179,10 @@ export default function PostDetailPage({ id }: { id: number }) {
               <BtnLink href="/reviews">목록</BtnLink>
               <TextBtns>
                 {post.mine ? (
-                  <button onClick={removePost}>삭제</button>
+                  <>
+                    <button onClick={() => router.push(`/reviews/${post.id}/edit`)}>수정</button>
+                    <button onClick={removePost}>삭제</button>
+                  </>
                 ) : (
                   <>
                     <button onClick={guard(() => setReporting({ type: 'post', id: post.id }))}>신고</button>

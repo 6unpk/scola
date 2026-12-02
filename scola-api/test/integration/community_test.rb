@@ -163,4 +163,16 @@ class CommunityTest < ActionDispatch::IntegrationTest
     post "/api/v1/users/sign_in", params: { user: { email: @alice.email, password: "password123" } }
     assert_equal @alice.avatar, response.parsed_body["data"]["user"]["avatar"]
   end
+
+  test "author can edit own post, others cannot" do
+    id = write(@a, category: "visit", body: "처음", place_id: @place.id, rating: 3)
+    patch "/api/v1/community/posts/#{id}", params: { post: { body: "고쳤어요", rating: 5, tags: ["깨끗해요"] } }, headers: @a
+    assert_response :ok
+    assert_equal ["고쳤어요", 5, ["깨끗해요"]], response.parsed_body["data"].values_at("body", "rating", "tags")
+    assert_equal 5, @place.reload.rating.to_i
+    patch "/api/v1/community/posts/#{id}", params: { post: { body: "남의 글" } }, headers: @b
+    assert_response :not_found
+    patch "/api/v1/community/posts/#{id}", params: { post: { rating: 9 } }, headers: @a
+    assert_response :unprocessable_entity
+  end
 end

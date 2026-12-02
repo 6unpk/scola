@@ -6,7 +6,7 @@ module Api
       MAX_IMAGE_BYTES = 8.megabytes
 
       before_action :authenticate_user!, except: [:index, :show]
-      before_action :require_writer!, only: [:create, :create_comment, :upload]
+      before_action :require_writer!, only: [:create, :update, :create_comment, :upload]
 
       rate_limit to: 5, within: 1.minute, only: :create, by: -> { current_user&.id || request.remote_ip }, with: -> { too_many }
       rate_limit to: 15, within: 1.minute, only: :create_comment, by: -> { current_user&.id || request.remote_ip }, with: -> { too_many }
@@ -48,6 +48,23 @@ module Api
         end
         if post.save
           render json: { data: post_json(post, []) }, status: :created
+        else
+          render json: { errors: post.errors.full_messages }, status: :unprocessable_entity
+        end
+      end
+
+      def update
+        post = current_user.reviews.find_by(id: params[:id])
+        return not_found unless post
+        attrs = params.require(:post).permit(:body, :rating, :place_id, tags: [], images: [])
+        post.assign_attributes(attrs.except(:place_id))
+        post.place = Place.find_by(id: attrs[:place_id]) if attrs.key?(:place_id)
+        unless post.visit?
+          post.rating = nil
+          post.tags = []
+        end
+        if post.save
+          render json: { data: post_json(post, liked_ids([post.id])) }
         else
           render json: { errors: post.errors.full_messages }, status: :unprocessable_entity
         end

@@ -6,6 +6,8 @@ import Link from 'next/link';
 import styled from 'styled-components';
 import { Mail, Lock, AlertCircle } from 'lucide-react';
 import { useLogin } from '@/hooks/api/useAuth';
+import Checkbox from '@/components/ui/Checkbox';
+import { useIsApp } from '@/lib/useIsApp';
 import Navbar from '@/components/layout/Navbar';
 
 const Page = styled.div`
@@ -142,10 +144,12 @@ function LoginForm() {
   const { mutate: login, isPending, error } = useLogin();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [remember, setRemember] = useState(true);
+  const isApp = useIsApp();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    login({ email, password }, { onSuccess: () => router.replace(redirect) });
+    login({ email, password, remember: isApp || remember }, { onSuccess: () => router.replace(redirect) });
   };
 
   const errorMessage = error instanceof Error ? error.message : null;
@@ -178,6 +182,8 @@ function LoginForm() {
                 <StyledInput id="password" type="password" placeholder="비밀번호를 입력하세요" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
               </InputWrap>
             </FieldGroup>
+
+            {!isApp && <Checkbox checked={remember} onChange={setRemember} label="로그인 유지" />}
 
             <SubmitBtn type="submit" disabled={isPending}>
               {isPending ? '로그인 중...' : '로그인'}

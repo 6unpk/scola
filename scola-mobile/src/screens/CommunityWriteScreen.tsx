@@ -6,7 +6,7 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import AgreementModal from '../components/AgreementModal';
-import { ApiError, CATEGORIES, createPost, uploadImage, type Category } from '../community';
+import { ApiError, CATEGORIES, createPost, fetchPost, updatePost, uploadImage, type Category } from '../community';
 import { fetchPlaces, type SearchPlace } from '../api';
 import { colors, radius } from '../config';
 import type { RootNavigation, RootStackParamList } from '../navigation';
@@ -15,11 +15,12 @@ const MAX_IMAGES = 4;
 
 export default function CommunityWriteScreen() {
   const nav = useNavigation<RootNavigation>();
-  const initial = useRoute<RouteProp<RootStackParamList, 'CommunityWrite'>>().params?.category;
-  const [category, setCategory] = useState<Category>(initial ?? 'visit');
+  const params = useRoute<RouteProp<RootStackParamList, 'CommunityWrite'>>().params;
+  const editId = params?.editId;
+  const [category, setCategory] = useState<Category>(params?.category ?? 'visit');
   const [body, setBody] = useState('');
   const [rating, setRating] = useState(0);
-  const [place, setPlace] = useState<SearchPlace | null>(null);
+  const [place, setPlace] = useState<Pick<SearchPlace, 'id' | 'name' | 'road_address' | 'address'> | null>(null);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchPlace[]>([]);
   const [images, setImages] = useState<string[]>([]);
@@ -27,6 +28,18 @@ export default function CommunityWriteScreen() {
   const [agreeing, setAgreeing] = useState(false);
 
   const visit = category === 'visit';
+
+  useEffect(() => {
+    if (!editId) return;
+    nav.setOptions({ title: '글 수정' });
+    fetchPost(editId).then((p) => {
+      setCategory(p.category);
+      setBody(p.body ?? '');
+      setRating(p.rating ?? 0);
+      setImages(p.images);
+      if (p.place) setPlace({ id: p.place.id, name: p.place.name, road_address: p.place.address, address: null });
+    }).catch(() => Alert.alert('알림', '글을 불러오지 못했어요.'));
+  }, [editId, nav]);
   const ready = visit ? !!place && rating > 0 : body.trim().length > 0;
 
   useEffect(() => {
@@ -53,15 +66,11 @@ export default function CommunityWriteScreen() {
     setBusy(true);
     try {
       const urls = [];
-      for (const uri of images) urls.push(await uploadImage(uri));
-      const post = await createPost({
-        category,
-        body: body.trim(),
-        place_id: place?.id,
-        rating: visit ? rating : undefined,
-        images: urls,
-      });
-      nav.replace('CommunityPost', { id: post.id });
+      for (const uri of images) urls.push(uri.startsWith('https://') ? uri : await uploadImage(uri));
+      const fields = { body: body.trim(), place_id: place?.id, rating: visit ? rating : undefined, images: urls };
+      const post = editId ? await updatePost(editId, fields) : await createPost({ category, ...fields });
+      if (editId) nav.goBack();
+      else nav.replace('CommunityPost', { id: post.id });
     } catch (e) {
       if (e instanceof ApiError && e.code === 'agreement_required') setAgreeing(true);
       else Alert.alert('등록하지 못했어요', e instanceof Error ? e.message : '잠시 후 다시 시도해 주세요.');
@@ -84,7 +93,7 @@ export default function CommunityWriteScreen() {
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.cats}>
+        <View style={[styles.cats, !!editId && { display: 'none' }]}>
           {CATEGORIES.map((c) => (
             <Pressable key={c.key} style={[styles.cat, category === c.key && styles.catActive]} onPress={() => setCategory(c.key)}>
               <Text style={[styles.catText, category === c.key && styles.catTextActive]}>{c.label}</Text>

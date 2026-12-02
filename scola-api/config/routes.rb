@@ -29,6 +29,7 @@ Rails.application.routes.draw do
     get    'community/posts', action: :index
     post   'community/posts', action: :create
     get    'community/posts/:id', action: :show
+    patch  'community/posts/:id', action: :update
     delete 'community/posts/:id', action: :destroy
     post   'community/posts/:id/comments', action: :create_comment
     delete 'community/comments/:id', action: :destroy_comment

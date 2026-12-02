@@ -14,7 +14,7 @@ export type RootStackParamList = {
   Web: { path: string; title: string };
   Saved: undefined;
   CommunityPost: { id: number };
-  CommunityWrite: { category?: 'visit' | 'question' | 'free' } | undefined;
+  CommunityWrite: { category?: 'visit' | 'question' | 'free'; editId?: number } | undefined;
   Blocked: undefined;
 };
 
