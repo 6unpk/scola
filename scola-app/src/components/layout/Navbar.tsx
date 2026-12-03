@@ -40,9 +40,9 @@ const NAV_ITEMS = [
   },
   {
     label: '지역별 사우나',
-    href: '/sauna/seoul',
+    href: '/sauna',
     match: '/sauna',
-    children: REGIONS.map((r) => ({ label: r.name, href: `/sauna/${r.slug}` })),
+    children: [{ label: '전체 지역', href: '/sauna' }, ...REGIONS.map((r) => ({ label: r.name, href: `/sauna/${r.slug}` }))],
   },
   { label: '지도', href: '/map' },
   { label: '매거진', href: '/posts' },

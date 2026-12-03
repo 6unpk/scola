@@ -38,10 +38,10 @@ export async function postSlugs(): Promise<string[]> {
 
 export async function regionUrls(): Promise<string[]> {
   const subs = await Promise.all(REGIONS.map((r) => fetchSubregions(r.name)));
-  return REGIONS.flatMap((r, i) => [
+  return [`${SITE}/sauna`, ...REGIONS.flatMap((r, i) => [
     `${SITE}/sauna/${r.slug}`,
     ...subs[i].filter((s) => s.count >= MIN_SUBREGION_PLACES).map((s) => `${SITE}/sauna/${r.slug}/${sigunguSlug(s.label)}`),
-  ]);
+  ])];
 }
 
 export function xml(body: string) {

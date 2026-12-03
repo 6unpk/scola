@@ -58,6 +58,18 @@ class PlacesController < ApplicationController
     '제주' => '제주특별자치도',
   }.freeze
 
+  REGION_SHORT = REGION_PREFIXES.flat_map { |short, full| [[short, short], [full, short]] }.to_h.merge(
+    '강원도' => '강원', '전라북도' => '전북', '세종특별자치' => '세종'
+  ).freeze
+
+  def self.region_patterns(value)
+    head, rest = value.to_s.strip.split(" ", 2)
+    short = REGION_SHORT[head]
+    return ["#{value}%"] unless short
+    heads = REGION_SHORT.select { |_, s| s == short }.keys
+    heads.map { |h| [h, rest].compact.join(" ") + (rest ? "%" : " %") }
+  end
+
   # GET /places
   # 쿼리: q, category, gender_type, is_24hours, has_restaurant, has_sleep_room,
   #        has_massage, has_gym, kids_facility, sort, page, per
@@ -79,10 +91,9 @@ class PlacesController < ApplicationController
       if regions.any?
         clauses = []
         values  = []
-        regions.each do |r|
-          prefix = REGION_PREFIXES[r] || r
-          clauses << "(road_address ILIKE ? OR (road_address IS NULL AND address ILIKE ?))"
-          values << "#{prefix}%" << "#{prefix}%"
+        regions.flat_map { |r| self.class.region_patterns(r) }.each do |pattern|
+          clauses << "COALESCE(road_address, address) ILIKE ?"
+          values << pattern
         end
         scope = scope.where(clauses.join(" OR "), *values)
       end
@@ -94,9 +105,9 @@ class PlacesController < ApplicationController
       if subs.any?
         clauses = []
         values  = []
-        subs.each do |s|
-          clauses << "(road_address ILIKE ? OR (road_address IS NULL AND address ILIKE ?))"
-          values << "#{s}%" << "#{s}%"
+        subs.flat_map { |s| self.class.region_patterns(s) }.each do |pattern|
+          clauses << "COALESCE(road_address, address) ILIKE ?"
+          values << pattern
         end
         scope = scope.where(clauses.join(" OR "), *values)
       end
@@ -162,22 +173,26 @@ class PlacesController < ApplicationController
     regions = Array(params[:region]).reject(&:blank?)
     return render json: { data: [] } if regions.empty?
 
-    prefixes = regions.map { |r| REGION_PREFIXES[r] || r }
-    rev = REGION_PREFIXES.invert
-    where = prefixes.map { "COALESCE(road_address, address) ILIKE ?" }.join(" OR ")
+    patterns = regions.flat_map { |r| self.class.region_patterns(r) }
+    where = patterns.map { "COALESCE(road_address, address) ILIKE ?" }.join(" OR ")
     addr2 = "split_part(COALESCE(road_address, address), ' ', 1) || ' ' || split_part(COALESCE(road_address, address), ' ', 2)"
 
     rows = Place
       .where("COALESCE(road_address, address) IS NOT NULL")
-      .where(where, *prefixes.map { |p| "#{p}%" })
-      .select(Arel.sql("#{addr2} AS prefix2, COUNT(*) AS cnt"))
-      .group(Arel.sql("prefix2"))
-      .order(Arel.sql("cnt DESC"))
+      .where(where, *patterns)
+      .group(Arel.sql(addr2))
+      .count
 
-    data = rows.filter_map do |r|
-      parts = r.prefix2.to_s.split(" ")
-      next if parts.size < 2 || parts[1].blank?
-      { value: r.prefix2, region: rev[parts[0]] || parts[0], label: parts[1], count: r.cnt }
+    merged = Hash.new(0)
+    rows.each do |prefix2, cnt|
+      head, label = prefix2.to_s.split(" ", 2)
+      next if label.blank?
+      short = REGION_SHORT[head] || head
+      merged[[short, label]] += cnt
+    end
+
+    data = merged.sort_by { |_, cnt| -cnt }.map do |(short, label), cnt|
+      { value: "#{REGION_PREFIXES[short] || short} #{label}", region: short, label: label, count: cnt }
     end
     render json: { data: data }
   end

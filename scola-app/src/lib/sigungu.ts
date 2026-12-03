@@ -22,6 +22,13 @@ export const FULL_NAME_TO_SLUG: Record<string, string> = {
   '제주특별자치도': 'jeju',
 };
 
+const SHORT_NAME_TO_SLUG: Record<string, string> = {
+  '서울': 'seoul', '부산': 'busan', '인천': 'incheon', '대구': 'daegu', '광주': 'gwangju', '대전': 'daejeon',
+  '울산': 'ulsan', '세종': 'sejong', '경기': 'gyeonggi', '강원': 'gangwon', '강원도': 'gangwon', '충북': 'chungbuk',
+  '충남': 'chungnam', '전북': 'jeonbuk', '전라북도': 'jeonbuk', '전남': 'jeonnam', '경북': 'gyeongbuk',
+  '경남': 'gyeongnam', '제주': 'jeju',
+};
+
 export interface PlaceRegionLinks {
   region: { slug: string; name: string };
   sigungu: { slug: string; label: string } | null;
@@ -55,7 +62,7 @@ export async function fetchSubregions(regionName: string): Promise<SubregionRow[
 
 export async function resolvePlaceLinks(address: string | null): Promise<PlaceRegionLinks | null> {
   const tokens = (address || '').trim().split(/\s+/);
-  const slug = FULL_NAME_TO_SLUG[tokens[0]];
+  const slug = FULL_NAME_TO_SLUG[tokens[0]] ?? SHORT_NAME_TO_SLUG[tokens[0]];
   if (!slug) return null;
 
   const region = { slug, name: regionBySlug(slug)?.name ?? tokens[0] };
@@ -63,8 +70,7 @@ export async function resolvePlaceLinks(address: string | null): Promise<PlaceRe
 
   if (tokens[1]) {
     const subs = await fetchSubregions(region.name);
-    const prefix2 = `${tokens[0]} ${tokens[1]}`;
-    const match = subs.find((s) => s.value === prefix2 && s.count >= MIN_SUBREGION_PLACES);
+    const match = subs.find((s) => s.label === tokens[1] && s.count >= MIN_SUBREGION_PLACES);
     if (match) sigungu = { slug: sigunguSlug(match.label), label: match.label };
   }
   return { region, sigungu };
