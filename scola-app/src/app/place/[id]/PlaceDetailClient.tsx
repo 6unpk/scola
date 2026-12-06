@@ -28,17 +28,38 @@ import { CATEGORY_LABEL } from '@/data/categories';
 
 const LayoutViewer = dynamic(() => import('@/components/place/LayoutViewer'), { ssr: false });
 
-const LayoutLock = styled(Link)`
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px;
+const LayoutTeaser = styled(Link)`
+  position: relative;
+  display: block;
+  height: 260px;
   border-radius: 14px;
+  overflow: hidden;
   background: #FBF6EC;
-  border: 1px dashed #E0D3B8;
-  img { width: 56px; height: 56px; border-radius: 50%; }
-  strong { display: block; font-size: 15px; font-weight: 800; color: #0D0D0D; }
-  span { display: block; margin-top: 4px; font-size: 13px; font-weight: 700; color: #A62121; }
+  > img {
+    position: absolute;
+    inset: -12px;
+    width: calc(100% + 24px);
+    height: calc(100% + 24px);
+    object-fit: cover;
+    filter: blur(6px) saturate(1.1);
+    transform: scale(1.04);
+  }
+  > div {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-align: center;
+    padding: 16px;
+    background: linear-gradient(180deg, rgba(251,246,236,0.25) 0%, rgba(13,13,13,0.45) 100%);
+  }
+  svg { width: 40px; height: 40px; padding: 9px; border-radius: 50%; background: white; color: #A62121; box-shadow: 0 4px 14px rgba(0,0,0,0.18); }
+  strong { font-size: 16px; font-weight: 800; color: white; text-shadow: 0 1px 6px rgba(0,0,0,0.45); word-break: keep-all; }
+  span { margin-top: 4px; padding: 10px 18px; border-radius: 999px; background: #A62121; color: white; font-size: 14px; font-weight: 700; box-shadow: 0 4px 14px rgba(166,33,33,0.35); }
+  &:hover span { background: #8F1C1C; }
 `;
 
 const BATH_COLORS: Record<string, string> = {
@@ -167,6 +188,11 @@ export default function PlaceDetailClient({ place, regionLinks }: Props) {
     if (!token || !placeId) return;
     api.get(`/places/${placeId}/details`).then((res) => setDetails(res.data.data)).catch(() => {});
   }, [token, placeId]);
+  const [freshHasLayout, setFreshHasLayout] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!mounted || token || !placeId) return;
+    api.get(`/places/${placeId}`).then((res) => setFreshHasLayout(!!res.data.data?.has_layout)).catch(() => {});
+  }, [mounted, token, placeId]);
   useEffect(() => {
     const onScroll = () => setShowNudge(window.scrollY > 700);
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -261,16 +287,17 @@ export default function PlaceDetailClient({ place, regionLinks }: Props) {
               <LayoutViewer layout={full.layout} height={340} />
               <p style={{ marginTop:10, fontSize:12, color:'#9E9E9E' }}>손가락으로 돌려 보고, 공간을 누르면 이름과 온도가 보여요. 후기와 공개 자료로 만든 배치라 실제와 다를 수 있어요.</p>
             </Card>
-          ) : place.has_layout && !token && (
+          ) : (freshHasLayout ?? place.has_layout) && !token && (
             <Card>
               <SectionTitle>3D 배치도</SectionTitle>
-              <LayoutLock href={`/login?redirect=/place/${place.id}`}>
-                <img src="/avatars/shark.png" alt="" />
+              <LayoutTeaser href={`/login?redirect=/place/${place.id}`}>
+                <img src="/brand/layout-teaser.jpg" alt="" />
                 <div>
-                  <strong>탕, 사우나 배치를 3D로 미리 볼 수 있어요</strong>
-                  <span>로그인하면 바로 열려요</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+                  <strong>이곳의 탕, 사우나 배치를 3D로 볼 수 있어요</strong>
+                  <span>로그인하고 3D로 보기</span>
                 </div>
-              </LayoutLock>
+              </LayoutTeaser>
             </Card>
           )}
 
