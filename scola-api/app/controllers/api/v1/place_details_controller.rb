@@ -7,7 +7,7 @@ module Api
         place = Place.find_by(id: params[:id])
         return render json: { error: '장소를 찾을 수 없습니다.' }, status: :not_found unless place
 
-        render json: { data: place.slice(*Place::MEMBER_FIELDS).merge(bookmarked: current_user.bookmarks.exists?(place_id: place.id)) }
+        render json: { data: place.slice(*Place::MEMBER_FIELDS).merge(bookmarked: current_user.bookmarks.exists?(place_id: place.id), layout: place.layout) }
       end
     end
   end

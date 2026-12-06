@@ -39,6 +39,8 @@ class Review < ApplicationRecord
   validates :body, format: { without: %r{https?://|www\.}i, message: '링크는 포함할 수 없습니다' }, allow_blank: true, if: -> { user_id.nil? }
 
   after_save    :refresh_place_rating
+  after_create_commit { Points.on_post_created(self) }
+  before_destroy { Points.revoke_post_tree(self) }
   after_destroy :refresh_place_rating
 
   def visit?
@@ -47,6 +49,7 @@ class Review < ApplicationRecord
 
   def hide!
     update_columns(hidden_at: Time.current)
+    Points.revoke_post_tree(self)
     refresh_place_rating
   end
 

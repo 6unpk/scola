@@ -7,7 +7,7 @@ ActiveAdmin.register User do
   member_action :ban, method: :put do
     resource.update!(banned_at: Time.current)
     resource.reviews.where(hidden_at: nil).find_each(&:hide!)
-    resource.review_comments.where(hidden_at: nil).update_all(hidden_at: Time.current)
+    resource.review_comments.where(hidden_at: nil).find_each(&:hide!)
     redirect_back fallback_location: admin_user_path(resource), notice: "이용을 제한하고 글과 댓글을 숨겼습니다."
   end
 

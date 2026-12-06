@@ -18,9 +18,14 @@ Rails.application.routes.draw do
       registrations: 'api/v1/registrations'
     }
 
+  post 'api/v1/auth/kakao', to: 'api/v1/oauth#kakao'
+  post 'api/v1/password/forgot', to: 'api/v1/passwords#forgot'
+  post 'api/v1/password/reset', to: 'api/v1/passwords#reset'
   get 'reviews', to: 'api/v1/reviews#all'
   get 'api/v1/me/reviews', to: 'api/v1/reviews#mine'
   get 'api/v1/me/bookmarks', to: 'api/v1/bookmarks#index'
+  post 'api/v1/me/avatar', to: 'api/v1/profile#avatar'
+  get 'api/v1/me/points', to: 'api/v1/profile#points'
   put 'api/v1/me/bookmarks/:place_id', to: 'api/v1/bookmarks#create'
   delete 'api/v1/me/bookmarks/:place_id', to: 'api/v1/bookmarks#destroy'
   get 'places/:id/details', to: 'api/v1/place_details#show'

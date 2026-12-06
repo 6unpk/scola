@@ -66,7 +66,7 @@ export const Table = styled.table`
   }
   tbody tr:hover td { background: #fafafa; }
   .num { width: 70px; }
-  .author { width: 120px; }
+  .author { width: 160px; }
   .date { width: 80px; }
   .count { width: 56px; }
 
@@ -548,13 +548,6 @@ export const PhotoPick = styled.div`
     cursor: pointer;
   }
   input { display: none; }
-`;
-
-export const Notice = styled.p`
-  margin-top: 8px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: ${({ theme }) => theme.colors.primary};
 `;
 
 export const FormButtons = styled.div`

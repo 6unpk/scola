@@ -136,7 +136,12 @@ class CommunityTest < ActionDispatch::IntegrationTest
     id = write(@a, category: "free", body: "글")
     post "/api/v1/community/posts/#{id}/comments", params: { comment: { body: "밥 댓글" } }, headers: @b
     put "/api/v1/community/posts/#{id}/like", headers: @b
-    delete "/api/v1/users", headers: @b
+    post "/api/v1/users/sign_in", params: { user: { email: @bob.email, password: "password123" } }
+    login = { "Authorization" => "Bearer #{response.parsed_body["data"]["token"]}" }
+    patch "/api/v1/users", params: { user: { name: "새이름" } }, headers: login
+    assert_response :ok
+    assert_equal "새이름", @bob.reload.name
+    delete "/api/v1/users", headers: login
     assert_response :ok
     assert_nil User.find_by(id: @bob.id)
     assert_equal [0, 0], Review.find(id).attributes.values_at("comments_count", "likes_count")

@@ -12,6 +12,18 @@ export function Stars({ value, size = 13 }: { value: number; size?: number }) {
   );
 }
 
+const LEVEL_COLORS = ['#4A90D9', '#5FB3A1', '#E8734A', '#8C4A3A', '#A62121', '#0D0D0D'];
+
+export function LevelTag({ level }: { level?: number | null }) {
+  if (!level) return null;
+  const c = LEVEL_COLORS[Math.min(Math.max(level, 1), 6) - 1];
+  return (
+    <View style={{ paddingHorizontal: 5, borderRadius: 999, backgroundColor: c }}>
+      <Text style={{ fontSize: 10, lineHeight: 15, fontWeight: '800', color: colors.white }}>Lv.{level}</Text>
+    </View>
+  );
+}
+
 export function PostHead({ post }: { post: CommunityPost }) {
   return (
     <View style={styles.head}>
@@ -20,6 +32,7 @@ export function PostHead({ post }: { post: CommunityPost }) {
       </View>
       <UserAvatar avatar={post.author.avatar} size={22} />
       <Text style={styles.author} numberOfLines={1}>{post.author.nickname ?? '알 수 없음'}</Text>
+      <LevelTag level={post.author.level} />
       <Text style={styles.time}>{timeAgo(post.created_at)}</Text>
     </View>
   );

@@ -7,6 +7,7 @@ import { RiStarFill, RiStarLine, RiThumbUpFill, RiThumbUpLine } from '@remixicon
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import UserAvatar from '@/components/ui/UserAvatar';
+import LevelBadge from '@/components/ui/LevelBadge';
 import Dialog, { DialogBody, DialogHeader, DialogTitle } from '@/components/ui/Dialog';
 import { useAuthStore } from '@/store/authStore';
 import {
@@ -145,7 +146,7 @@ export default function PostDetailPage({ id }: { id: number }) {
             <ViewHead>
               <ViewTitle>{post.place && `[${post.place.name}] `}{postTitle(post)}</ViewTitle>
               <ViewMeta>
-                <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><UserAvatar avatar={post.author.avatar} size={24} />{post.author.nickname ?? '알 수 없음'}</strong>
+                <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><UserAvatar avatar={post.author.avatar} size={24} />{post.author.nickname ?? '알 수 없음'}<LevelBadge level={post.author.level} withName /></strong>
                 <span>{fullDate(post.created_at)}</span>
                 <span>조회 {post.views_count}</span>
                 <span>추천 {post.likes_count}</span>
@@ -198,6 +199,7 @@ export default function PostDetailPage({ id }: { id: number }) {
                 <CommentMeta>
                   <UserAvatar avatar={c.author.avatar} size={28} />
                   <strong>{c.author.nickname ?? '알 수 없음'}</strong>
+                  <LevelBadge level={c.author.level} />
                   <span>{fullDate(c.created_at)}</span>
                   <TextBtns>
                     {c.mine ? (

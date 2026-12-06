@@ -6,40 +6,8 @@ import Link from 'next/link';
 import styled from 'styled-components';
 import { Mail, Lock, User, AlertCircle } from 'lucide-react';
 import { useRegister } from '@/hooks/api/useAuth';
-import Navbar from '@/components/layout/Navbar';
-
-const Page = styled.div`
-  min-height: 100vh;
-  background: white;
-  display: flex;
-  flex-direction: column;
-`;
-
-const Body = styled.div`
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 48px 20px;
-`;
-
-const FormWrap = styled.div`
-  width: 100%;
-  max-width: 400px;
-`;
-
-const FormTitle = styled.h1`
-  font-size: 26px;
-  font-weight: 800;
-  color: ${({ theme }) => theme.colors.dark};
-  margin-bottom: 6px;
-`;
-
-const FormSub = styled.p`
-  font-size: 14px;
-  color: ${({ theme }) => theme.colors.gray500};
-  margin-bottom: 32px;
-`;
+import AuthShell from '@/components/auth/AuthShell';
+import KakaoButton from '@/components/auth/KakaoButton';
 
 const Form = styled.form`
   display: flex;
@@ -76,9 +44,9 @@ const InputIcon = styled.div`
 const StyledInput = styled.input`
   width: 100%;
   padding: 11px 12px 11px 38px;
-  border: 2px solid ${({ theme }) => theme.colors.dark};
-  border-radius: ${({ theme }) => theme.radius.md};
-  font-size: 14px;
+  border: 1.5px solid ${({ theme }) => theme.colors.gray200};
+  border-radius: 12px;
+  font-size: 16px;
   background: white;
   outline: none;
   transition: border-color 0.15s;
@@ -107,8 +75,8 @@ const SubmitBtn = styled.button`
   color: white;
   font-size: 15px;
   font-weight: 700;
-  border: 2px solid ${({ theme }) => theme.colors.dark};
-  border-radius: ${({ theme }) => theme.radius.md};
+  border: none;
+  border-radius: 12px;
   cursor: pointer;
   transition: background 0.15s;
   margin-top: 4px;
@@ -197,12 +165,8 @@ export default function RegisterPage() {
   const errorMessage = validationError || (error instanceof Error ? error.message : null);
 
   return (
-    <Page>
-      <Navbar />
-      <Body>
-      <FormWrap>
-          <FormTitle>회원가입</FormTitle>
-          <FormSub>계정을 만들고 시작하세요.</FormSub>
+    <AuthShell title="회원가입" sub="계정을 만들고 스콜라를 시작하세요.">
+          <KakaoButton redirect={'/'} />
 
           <Form onSubmit={handleSubmit}>
             {errorMessage && (
@@ -273,8 +237,6 @@ export default function RegisterPage() {
               <StyledLink href="/login">로그인</StyledLink>
             </FooterText>
           </Form>
-      </FormWrap>
-      </Body>
-    </Page>
+    </AuthShell>
   );
 }

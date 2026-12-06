@@ -20,6 +20,23 @@ export const ProfileInner = styled.div`
   gap: 20px;
 `;
 
+export const AvatarButton = styled.button`
+  position: relative;
+  flex-shrink: 0;
+  border-radius: 50%;
+  span {
+    position: absolute;
+    right: -4px;
+    bottom: -2px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: ${({ theme }) => theme.colors.primary};
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+  }
+`;
+
 export const ProfileInfo = styled.div`flex: 1;`;
 
 export const Nickname = styled.h1`

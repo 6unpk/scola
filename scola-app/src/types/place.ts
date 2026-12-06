@@ -11,6 +11,8 @@ export interface Place {
   description: string | null;
   thumbnail: string | null;
   bookmarked?: boolean;
+  layout?: import('@/lib/layout').PlaceLayout | null;
+  has_layout?: boolean;
   longitude: number | null;
   latitude: number | null;
   business_hours: string | null;

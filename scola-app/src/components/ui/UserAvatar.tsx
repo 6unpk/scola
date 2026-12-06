@@ -1,6 +1,6 @@
 import styled from 'styled-components';
 
-const AVATARS = ['shark', 'towel', 'bucket', 'milk', 'hourglass', 'gauge', 'egg', 'mitt'];
+export const AVATARS = ['shark', 'towel', 'bucket', 'milk', 'hourglass', 'gauge', 'egg', 'mitt'];
 
 const Img = styled.img<{ $size: number }>`
   width: ${({ $size }) => $size}px;
@@ -14,6 +14,6 @@ const Img = styled.img<{ $size: number }>`
 `;
 
 export default function UserAvatar({ avatar, size = 32 }: { avatar?: string | null; size?: number }) {
-  const key = avatar && AVATARS.includes(avatar) ? avatar : 'shark';
-  return <Img src={`/avatars/${key}.png`} alt="" width={size} height={size} $size={size} />;
+  const src = avatar?.startsWith('https://') ? avatar : `/avatars/${avatar && AVATARS.includes(avatar) ? avatar : 'shark'}.png`;
+  return <Img src={src} alt="" width={size} height={size} $size={size} />;
 }

@@ -22,6 +22,8 @@ class PlacesController < ApplicationController
     '울산시' => ['울산광역시', '울산 '],
   }.freeze
 
+  SEARCH_FILLERS = %w[근교 근처 주변 인근 부근 일대 쪽].freeze
+
   SEARCH_SYNONYMS = {
     '스타필드' => ['아쿠아필드'],
     '여성전용' => ['여성'],
@@ -228,7 +230,7 @@ class PlacesController < ApplicationController
 
   # GET /places/:id
   def show
-    render json: { status: { code: 200 }, data: @place }
+    render json: { status: { code: 200 }, data: @place.as_json.merge("has_layout" => @place.layout.to_h.fetch("floors", []).any? { |f| f["zones"].present? }) }
   end
 
   # POST /places/:id/view
@@ -267,7 +269,7 @@ class PlacesController < ApplicationController
   end
 
   def keyword_scope(scope, raw)
-    tokens = raw.to_s.gsub(/[ㄱ-ㅎㅏ-ㅣ]+/, " ").split.uniq.flat_map { |t| split_glued(t) }.uniq
+    tokens = raw.to_s.gsub(/[ㄱ-ㅎㅏ-ㅣ]+/, " ").split.map { |t| strip_filler(t) }.reject(&:blank?).uniq.flat_map { |t| split_glued(t) }.uniq
     return scope if tokens.empty?
 
     combined = tokens.reduce(scope) { |sc, t| sc.where(token_condition(t)) }
@@ -285,11 +287,20 @@ class PlacesController < ApplicationController
     Place.where(token_condition(token)).exists?
   end
 
+  def strip_filler(token)
+    return "" if SEARCH_FILLERS.include?(token)
+    filler = SEARCH_FILLERS.find { |f| token.end_with?(f) && token.length > f.length + 1 }
+    filler ? token.delete_suffix(filler) : token
+  end
+
   def split_glued(token)
     return [token] if token.length < 4 || token_hits?(token)
     (2..token.length - 2).each do |i|
       head, tail = token[0...i], token[i..]
-      return [head, tail] if token_hits?(head) && token_hits?(tail)
+      next unless token_hits?(head)
+      return [head, tail] if token_hits?(tail)
+      rest = split_glued(tail)
+      return [head, *rest] if rest.size > 1
     end
     [token]
   end

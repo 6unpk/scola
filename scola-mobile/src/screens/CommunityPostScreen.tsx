@@ -6,7 +6,7 @@ import {
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { PostHead, Stars } from '../components/PostCard';
+import { LevelTag, PostHead, Stars } from '../components/PostCard';
 import OptionSheet, { type SheetOption } from '../components/OptionSheet';
 import AgreementModal from '../components/AgreementModal';
 import UserAvatar from '../components/UserAvatar';
@@ -216,6 +216,7 @@ export default function CommunityPostScreen() {
             <View style={styles.commentHead}>
               <UserAvatar avatar={c.author.avatar} size={24} />
               <Text style={styles.commentAuthor}>{c.author.nickname ?? '알 수 없음'}</Text>
+              <LevelTag level={c.author.level} />
               <Text style={styles.commentTime}>{timeAgo(c.created_at)}</Text>
               <Pressable onPress={() => commentMenu(c)} hitSlop={10} style={{ marginLeft: 'auto' }}>
                 <Ionicons name="ellipsis-horizontal" size={16} color={colors.gray400} />

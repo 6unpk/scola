@@ -7,7 +7,7 @@ import { APP_UA, WEB_BASE, colors } from '../config';
 import { AUTH_BRIDGE, syncFromWeb } from '../auth';
 
 const NO_ZOOM = `(function(){function fix(){var m=document.querySelector('meta[name=viewport]');var c='width=device-width, initial-scale=1, maximum-scale=1';if(m&&m.getAttribute('content')!==c)m.setAttribute('content',c)}fix();setInterval(fix,1000)})();`;
-const AUTH_PAGE = /^\/(login|register)/;
+const AUTH_PAGE = /^\/(login|register|auth\/kakao)/;
 
 export default function WebScreen({ path }: { path: string }) {
   const nav = useNavigation();

@@ -120,7 +120,9 @@ export const Handle = styled.button`
     display: block;
     flex-shrink: 0;
     width: 100%;
-    height: 22px;
+    height: 26px;
+    touch-action: none;
+    cursor: grab;
     position: relative;
     &::before {
       content: '';
@@ -157,7 +159,7 @@ export const ListHead = styled.div`
   font-size: 13px;
   color: ${({ theme }) => theme.colors.gray500};
   strong { color: ${({ theme }) => theme.colors.dark}; font-weight: 800; }
-  @media (max-width: ${({ theme }) => theme.breakpoints.md}) { padding-top: 2px; }
+  @media (max-width: ${({ theme }) => theme.breakpoints.md}) { padding-top: 2px; touch-action: none; }
 `;
 
 export const SortTabs = styled.div`

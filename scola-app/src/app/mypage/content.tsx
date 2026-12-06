@@ -12,8 +12,10 @@ import Footer from '@/components/layout/Footer';
 import { useAuthStore } from '@/store/authStore';
 import api from '@/lib/api';
 import UserAvatar from '@/components/ui/UserAvatar';
+import AvatarPicker from '@/components/profile/AvatarPicker';
+import PointsCard from '@/components/profile/PointsCard';
 import {
-  Page, ProfileHeader, ProfileInner, ProfileInfo, Nickname, EmailRow, LogoutBtn,
+  AvatarButton, Page, ProfileHeader, ProfileInner, ProfileInfo, Nickname, EmailRow, LogoutBtn,
   Body, Card, CardHeader, AccordionRow, AccordionTrigger, AccordionBody,
   FieldGroup, FieldLabel, FieldInput, FormMsg, FormActions, PrimaryBtn, GhostBtn,
   SectionLabel, ReviewList, ReviewCard, PlaceThumb, ReviewContent, ReviewTop,
@@ -66,6 +68,7 @@ export default function MyPage() {
   const [nameSaving, setNameSaving] = useState(false);
 
   const [pwOpen, setPwOpen] = useState(false);
+  const [avatarOpen, setAvatarOpen] = useState(false);
   const [currentPw, setCurrentPw] = useState('');
   const [newPw, setNewPw] = useState('');
   const [newPwConfirm, setNewPwConfirm] = useState('');
@@ -163,7 +166,10 @@ export default function MyPage() {
 
       <ProfileHeader>
         <ProfileInner>
-          <UserAvatar avatar={user?.avatar} size={64} />
+          <AvatarButton type="button" onClick={() => setAvatarOpen(true)} aria-label="프로필 사진 바꾸기">
+            <UserAvatar avatar={user?.avatar} size={64} />
+            <span>변경</span>
+          </AvatarButton>
           <ProfileInfo>
             <Nickname>{user?.nickname ?? '이름 없음'}</Nickname>
             <EmailRow><RiMailLine size={12} />{user?.email}</EmailRow>
@@ -173,6 +179,7 @@ export default function MyPage() {
       </ProfileHeader>
 
       <Body>
+        <PointsCard />
         {/* ── 계정 설정 ── */}
         <Card>
           <CardHeader>계정 설정</CardHeader>
@@ -375,6 +382,7 @@ export default function MyPage() {
       </Body>
 
       <Footer />
+    <AvatarPicker open={avatarOpen} onClose={() => setAvatarOpen(false)} />
     </Page>
   );
 }

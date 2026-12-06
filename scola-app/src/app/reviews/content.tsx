@@ -6,6 +6,8 @@ import { RiImageLine } from '@remixicon/react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import UserAvatar from '@/components/ui/UserAvatar';
+import { useAuthStore } from '@/store/authStore';
+import LevelBadge from '@/components/ui/LevelBadge';
 import { boardDate, fetchBoard, postTitle, type BoardPage } from '@/lib/community';
 import {
   BoardBottom, BoardDesc, BoardInfo, BoardTitle, Body, Btn, BtnLink, CommentCount, EmptyRow, Icon, MobileMeta, NewBadge, PageLink, PageWrap,
@@ -81,13 +83,13 @@ function Board() {
                   {p.images.length > 0 && <Icon><RiImageLine size={14} /></Icon>}
                   {isNew(p.created_at) && <NewBadge>N</NewBadge>}
                   <MobileMeta>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><UserAvatar avatar={p.author.avatar} size={16} />{p.author.nickname ?? '알 수 없음'}</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><UserAvatar avatar={p.author.avatar} size={16} />{p.author.nickname ?? '알 수 없음'} <LevelBadge level={p.author.level} /></span>
                     <span>{boardDate(p.created_at)}</span>
                     <span>조회 {p.views_count}</span>
                     <span>추천 {p.likes_count}</span>
                   </MobileMeta>
                 </Subject>
-                <td className="author"><UserAvatar avatar={p.author.avatar} size={20} /> {p.author.nickname ?? '알 수 없음'}</td>
+                <td className="author"><LevelBadge level={p.author.level} /> <UserAvatar avatar={p.author.avatar} size={20} /> {p.author.nickname ?? '알 수 없음'}</td>
                 <td className="date">{boardDate(p.created_at)}</td>
                 <td className="count">{p.views_count}</td>
                 <td className="count">{p.likes_count}</td>
@@ -97,7 +99,17 @@ function Board() {
         </tbody>
       </Table>
 
-      <BoardBottom><BtnLink $primary href="/reviews/write">글쓰기</BtnLink></BoardBottom>
+      <BoardBottom><BtnLink
+        $primary
+        href="/reviews/write"
+        onClick={(e) => {
+          if (useAuthStore.getState().token) return;
+          e.preventDefault();
+          router.push('/login?redirect=/reviews/write');
+        }}
+      >
+        글쓰기
+      </BtnLink></BoardBottom>
 
       {meta && meta.total_pages > 1 && (
         <Pager aria-label="페이지">

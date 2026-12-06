@@ -2,6 +2,8 @@
 class Api::V1::RegistrationsController < Devise::RegistrationsController
   respond_to :json
   skip_before_action :verify_authenticity_token
+  skip_before_action :authenticate_scope!, only: [:update, :destroy]
+  before_action :require_token_user!, only: [:update, :destroy]
 
   def current_user
     return @current_user if defined?(@current_user)
@@ -70,8 +72,12 @@ class Api::V1::RegistrationsController < Devise::RegistrationsController
 
   private
 
+  def require_token_user!
+    render json: { status: { code: 401, message: '인증 실패' } }, status: :unauthorized unless current_user
+  end
+
   def user_params
-    params.require(:user).permit(:email, :password, :password_confirmation, :current_password, :name)
+    params.require(:user).permit(:email, :password, :password_confirmation, :current_password, :name, :avatar)
   end
 
   private

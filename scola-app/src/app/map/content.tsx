@@ -49,6 +49,49 @@ function distance(a: { lat: number; lng: number }, p: PlaceMarker) {
   return (p.latitude - a.lat) ** 2 + ((p.longitude - a.lng) * k) ** 2;
 }
 
+const PEEK = 104;
+
+function useSheetDrag(setOpen: (open: boolean) => void) {
+  const sheetRef = useRef<HTMLElement>(null);
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    const sheet = sheetRef.current;
+    if (window.innerWidth >= 768 || !sheet) return;
+    const startY = e.clientY;
+    const startH = sheet.offsetHeight;
+    const max = (sheet.parentElement?.clientHeight ?? 600) * 0.9;
+    let moved = false;
+
+    const move = (ev: PointerEvent) => {
+      const dy = ev.clientY - startY;
+      if (!moved && Math.abs(dy) < 6) return;
+      moved = true;
+      ev.preventDefault();
+      sheet.style.transition = 'none';
+      sheet.style.height = `${Math.min(max, Math.max(PEEK, startH - dy))}px`;
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      if (!moved) return;
+      const h = sheet.offsetHeight;
+      const openH = (sheet.parentElement?.clientHeight ?? 600) * 0.58;
+      sheet.style.transition = '';
+      sheet.style.height = '';
+      setOpen(h > (PEEK + openH) / 2);
+      const swallow = (ev: Event) => { ev.stopPropagation(); ev.preventDefault(); };
+      window.addEventListener('click', swallow, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 0);
+    };
+    window.addEventListener('pointermove', move, { passive: false });
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  };
+
+  return { sheetRef, handlers: { onPointerDown } };
+}
+
 function PlaceDetail({ marker, onBack }: { marker: PlaceMarker; onBack: () => void }) {
   const [info, setInfo] = useState<PlaceInfo | null>(null);
 
@@ -111,6 +154,7 @@ export default function MapContent() {
   const [focus, setFocus] = useState<{ place: PlaceMarker; seq: number } | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const { sheetRef, handlers: dragHandlers } = useSheetDrag(setSheetOpen);
   const filtersRestored = useRef(false);
 
   useEffect(() => {
@@ -184,14 +228,14 @@ export default function MapContent() {
           </ChipRow>
         </Controls>
 
-        <Sheet $open={sheetOpen}>
-          <Handle aria-label={sheetOpen ? '목록 접기' : '목록 펼치기'} onClick={() => setSheetOpen((o) => !o)} />
+        <Sheet $open={sheetOpen} ref={sheetRef}>
+          <Handle aria-label={sheetOpen ? '목록 접기' : '목록 펼치기'} onClick={() => setSheetOpen((o) => !o)} {...dragHandlers} />
           <SheetScroll ref={scrollRef}>
             {selected ? (
               <PlaceDetail marker={selected} onBack={() => setSelected(null)} />
             ) : (
               <>
-                <ListHead onClick={() => !sheetOpen && setSheetOpen(true)}>
+                <ListHead onClick={() => !sheetOpen && setSheetOpen(true)} {...dragHandlers}>
                   <span>지도 화면 안 <strong>{total.toLocaleString()}곳</strong></span>
                   <SortTabs>
                     <button aria-pressed={sort === 'reviews'} onClick={(e) => { e.stopPropagation(); setSort('reviews'); }}>리뷰 많은순</button>

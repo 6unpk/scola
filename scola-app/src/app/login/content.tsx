@@ -8,40 +8,8 @@ import { Mail, Lock, AlertCircle } from 'lucide-react';
 import { useLogin } from '@/hooks/api/useAuth';
 import Checkbox from '@/components/ui/Checkbox';
 import { useIsApp } from '@/lib/useIsApp';
-import Navbar from '@/components/layout/Navbar';
-
-const Page = styled.div`
-  min-height: 100vh;
-  background: white;
-  display: flex;
-  flex-direction: column;
-`;
-
-const Body = styled.div`
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 48px 20px;
-`;
-
-const FormWrap = styled.div`
-  width: 100%;
-  max-width: 400px;
-`;
-
-const FormTitle = styled.h1`
-  font-size: 26px;
-  font-weight: 800;
-  color: ${({ theme }) => theme.colors.dark};
-  margin-bottom: 6px;
-`;
-
-const FormSub = styled.p`
-  font-size: 14px;
-  color: ${({ theme }) => theme.colors.gray500};
-  margin-bottom: 32px;
-`;
+import AuthShell from '@/components/auth/AuthShell';
+import KakaoButton from '@/components/auth/KakaoButton';
 
 const Form = styled.form`
   display: flex;
@@ -78,9 +46,9 @@ const InputIcon = styled.div`
 const StyledInput = styled.input`
   width: 100%;
   padding: 11px 12px 11px 38px;
-  border: 2px solid ${({ theme }) => theme.colors.dark};
-  border-radius: ${({ theme }) => theme.radius.md};
-  font-size: 14px;
+  border: 1.5px solid ${({ theme }) => theme.colors.gray200};
+  border-radius: 12px;
+  font-size: 16px;
   background: white;
   outline: none;
   transition: border-color 0.15s;
@@ -109,8 +77,8 @@ const SubmitBtn = styled.button`
   color: white;
   font-size: 15px;
   font-weight: 700;
-  border: 2px solid ${({ theme }) => theme.colors.dark};
-  border-radius: ${({ theme }) => theme.radius.md};
+  border: none;
+  border-radius: 12px;
   cursor: pointer;
   transition: background 0.15s;
   margin-top: 4px;
@@ -155,12 +123,8 @@ function LoginForm() {
   const errorMessage = error instanceof Error ? error.message : null;
 
   return (
-    <Page>
-      <Navbar />
-      <Body>
-      <FormWrap>
-          <FormTitle>로그인</FormTitle>
-          <FormSub>계정에 로그인하여 시작하세요.</FormSub>
+    <AuthShell title="로그인" sub="스콜라 계정으로 로그인하세요.">
+          <KakaoButton redirect={redirect} />
 
           <Form onSubmit={handleSubmit}>
             {errorMessage && (
@@ -183,7 +147,10 @@ function LoginForm() {
               </InputWrap>
             </FieldGroup>
 
-            {!isApp && <Checkbox checked={remember} onChange={setRemember} label="로그인 유지" />}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              {!isApp ? <Checkbox checked={remember} onChange={setRemember} label="로그인 유지" /> : <span />}
+              <StyledLink href="/forgot-password" style={{ fontSize: 13, fontWeight: 600 }}>비밀번호를 잊으셨나요?</StyledLink>
+            </div>
 
             <SubmitBtn type="submit" disabled={isPending}>
               {isPending ? '로그인 중...' : '로그인'}
@@ -196,9 +163,7 @@ function LoginForm() {
               <StyledLink href="/register">회원가입</StyledLink>
             </FooterText>
           </Form>
-      </FormWrap>
-      </Body>
-    </Page>
+    </AuthShell>
   );
 }
 

@@ -13,6 +13,8 @@ class SearchQualityTest < ActionDispatch::IntegrationTest
       ["동해목욕탕", "강원특별자치도 동해시 천곡로 36"],
       ["태백사우나", "강원특별자치도 태백시 황지로 21"],
       ["우리불여성사우나", "경기도 부천시 원미구 부흥로 36"],
+      ["진접스파", "경기도 남양주시 진접읍 장현로 1"],
+      ["다산탕", "경기도 남양주시 다산순환로 2"],
     ].each_with_index { |(name, addr), i| Place.create!(name: name, naver_place_id: "q-#{i}", road_address: addr) }
   end
 
@@ -44,5 +46,11 @@ class SearchQualityTest < ActionDispatch::IntegrationTest
     assert_equal ["성북사우나"], names("성북")
     assert_equal ["강남사우나"], names("서울 강남")
     assert_empty names("없는동네목욕")
+  end
+
+  test "three glued words and filler words" do
+    assert_equal ["진접스파"], names("남양주시진접근교")
+    assert_equal ["진접스파"], names("진접 근처")
+    assert_equal ["다산탕", "진접스파"], names("남양주 주변")
   end
 end

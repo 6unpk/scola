@@ -215,7 +215,7 @@ module Api
           views_count: r.views_count,
           liked: liked.include?(r.id),
           mine: current_user.present? && r.user_id == current_user.id,
-          author: { id: r.user_id, nickname: r.display_name, avatar: r.user&.avatar },
+          author: { id: r.user_id, nickname: r.display_name, avatar: r.user&.avatar, level: r.user&.level },
           place: r.place && {
             id: r.place.id,
             name: r.place.name,
@@ -231,7 +231,7 @@ module Api
           body: c.body,
           created_at: c.created_at,
           mine: current_user.present? && c.user_id == current_user.id,
-          author: { id: c.user_id, nickname: c.user.name, avatar: c.user.avatar },
+          author: { id: c.user_id, nickname: c.user.name, avatar: c.user.avatar, level: c.user.level },
         }
       end
     end

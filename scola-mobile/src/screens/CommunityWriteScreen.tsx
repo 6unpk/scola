@@ -174,12 +174,6 @@ export default function CommunityWriteScreen() {
             </Pressable>
           )}
         </View>
-        <View style={styles.notice}>
-          <Ionicons name="warning-outline" size={16} color={colors.primary} />
-          <Text style={styles.noticeText}>
-            탕, 탈의실, 사우나 안에서 찍은 사진과 다른 사람이 나온 사진은 올릴 수 없어요. 어기면 글이 삭제되고 이용이 제한돼요.
-          </Text>
-        </View>
       </ScrollView>
       <AgreementModal visible={agreeing} onClose={() => setAgreeing(false)} onAgreed={() => { setAgreeing(false); submit(); }} />
     </KeyboardAvoidingView>
@@ -212,6 +206,4 @@ const styles = StyleSheet.create({
   image: { width: '100%', height: '100%' },
   remove: { position: 'absolute', top: 4, right: 4, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' },
   add: { alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.gray200, borderStyle: 'dashed', backgroundColor: colors.white },
-  notice: { flexDirection: 'row', gap: 8, marginTop: 14, padding: 12, borderRadius: radius.md, backgroundColor: colors.primaryLight },
-  noticeText: { flex: 1, fontSize: 13, lineHeight: 19, color: colors.dark },
 });

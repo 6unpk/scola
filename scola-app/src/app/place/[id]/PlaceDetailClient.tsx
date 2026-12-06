@@ -18,11 +18,28 @@ import SuggestionModal from '@/components/place/SuggestionModal';
 import ShareButton from '@/components/place/ShareButton';
 import BookmarkButton from '@/components/place/BookmarkButton';
 import PlaceLocationMap from '@/components/place/PlaceLocationMap';
+import dynamic from 'next/dynamic';
+import { hasLayout } from '@/lib/layout';
 import api from '@/lib/api';
 import { useAuthStore } from '@/store/authStore';
 import type { Place } from '@/types/place';
 import type { PlaceRegionLinks } from '@/lib/sigungu';
 import { CATEGORY_LABEL } from '@/data/categories';
+
+const LayoutViewer = dynamic(() => import('@/components/place/LayoutViewer'), { ssr: false });
+
+const LayoutLock = styled(Link)`
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 14px;
+  background: #FBF6EC;
+  border: 1px dashed #E0D3B8;
+  img { width: 56px; height: 56px; border-radius: 50%; }
+  strong { display: block; font-size: 15px; font-weight: 800; color: #0D0D0D; }
+  span { display: block; margin-top: 4px; font-size: 13px; font-weight: 700; color: #A62121; }
+`;
 
 const BATH_COLORS: Record<string, string> = {
   온탕: '#E57373', 열탕: '#C62828', 냉탕: '#42A5F5', 노천탕: '#66BB6A',
@@ -237,6 +254,25 @@ export default function PlaceDetailClient({ place, regionLinks }: Props) {
               <p style={{ marginTop:18,fontSize:14,lineHeight:1.75,color:'#616161',borderTop:'1px solid #f0f0f0',paddingTop:16 }}>{place.description}</p>
             )}
           </Card>
+
+          {hasLayout(full.layout) ? (
+            <Card>
+              <SectionTitle>3D 배치도</SectionTitle>
+              <LayoutViewer layout={full.layout} height={340} />
+              <p style={{ marginTop:10, fontSize:12, color:'#9E9E9E' }}>손가락으로 돌려 보고, 공간을 누르면 이름과 온도가 보여요. 후기와 공개 자료로 만든 배치라 실제와 다를 수 있어요.</p>
+            </Card>
+          ) : place.has_layout && !token && (
+            <Card>
+              <SectionTitle>3D 배치도</SectionTitle>
+              <LayoutLock href={`/login?redirect=/place/${place.id}`}>
+                <img src="/avatars/shark.png" alt="" />
+                <div>
+                  <strong>탕, 사우나 배치를 3D로 미리 볼 수 있어요</strong>
+                  <span>로그인하면 바로 열려요</span>
+                </div>
+              </LayoutLock>
+            </Card>
+          )}
 
           {place.latitude != null && place.longitude != null && (
             <Card>

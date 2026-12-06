@@ -3,6 +3,9 @@ class ReviewComment < ApplicationRecord
   belongs_to :user
   has_many :reports, as: :target, dependent: :delete_all
 
+  after_create_commit { Points.on_comment_created(self) }
+  before_destroy { Points.revoke(self) }
+
   scope :visible, -> { where(hidden_at: nil) }
 
   validates :body, presence: true, length: { maximum: 500 }
@@ -10,6 +13,7 @@ class ReviewComment < ApplicationRecord
 
   def hide!
     update_columns(hidden_at: Time.current)
+    Points.revoke(self)
   end
 
   def self.ransackable_attributes(_auth_object = nil)

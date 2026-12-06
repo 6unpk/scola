@@ -5,7 +5,7 @@ import logoSrc from '@/assets/logo.png';
 import { useRouter, usePathname } from 'next/navigation';
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Search, LogOut, TrendingUp, Menu, X, ChevronDown, ChevronRight } from 'lucide-react';
+import { Search, LogOut, Heart, TrendingUp, Menu, X, ChevronDown, ChevronRight } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { useIsApp } from '@/lib/useIsApp';
 import { SUGGESTION_POOL } from '@/data/home';
@@ -190,6 +190,10 @@ export default function Navbar() {
           <NavRight>
             {token ? (
               <>
+                <NavBtn style={{ color: 'rgba(255,255,255,0.75)', fontSize: 13 }} onClick={() => router.push('/saved')}>
+                  <Heart size={14} />
+                  저장한 곳
+                </NavBtn>
                 <NavBtn style={{ color: 'rgba(255,255,255,0.6)', fontSize: 13 }} onClick={() => router.push('/mypage')}>
                   <UserAvatar avatar={user?.avatar} size={22} />
                   {user?.nickname ?? user?.email}
@@ -330,6 +334,9 @@ export default function Navbar() {
                       <UserAvatar avatar={user?.avatar} size={28} />
                       <DrawerUserName>{user?.nickname ?? user?.email}</DrawerUserName>
                     </DrawerUserInfo>
+                    <DrawerLoginBtn onClick={() => { router.push('/saved'); setMobileOpen(false); }}>
+                      저장한 곳
+                    </DrawerLoginBtn>
                     <DrawerLoginBtn onClick={() => { router.push('/mypage'); setMobileOpen(false); }}>
                       마이페이지
                     </DrawerLoginBtn>

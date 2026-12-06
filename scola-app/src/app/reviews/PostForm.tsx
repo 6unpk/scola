@@ -12,7 +12,7 @@ import {
   RULES, agreeToRules, createVisit, errorCode, errorMessage, fetchPost, searchPlaces, updatePost, uploadImage, type PlaceHit,
 } from '@/lib/community';
 import {
-  BoardTitle, Body, Btn, BtnLink, FormButtons, FormRow, FormTable, Missing, Notice, PageWrap, PhotoPick, Picked, Required,
+  BoardTitle, Body, Btn, BtnLink, FormButtons, FormRow, FormTable, Missing, PageWrap, PhotoPick, Picked, Required,
   Results, RuleList, StarPick, TagPick, TextArea, TextInput,
 } from './styles';
 
@@ -22,6 +22,7 @@ type Photo = { url?: string; file?: File; preview: string };
 
 export default function PostForm({ editId }: { editId?: number }) {
   const router = useRouter();
+  const [authed, setAuthed] = useState(false);
   const [ready, setReady] = useState(!editId);
   const [place, setPlace] = useState<PlaceHit | null>(null);
   const [query, setQuery] = useState('');
@@ -36,7 +37,8 @@ export default function PostForm({ editId }: { editId?: number }) {
   const back = editId ? `/reviews/${editId}` : '/reviews';
 
   useEffect(() => {
-    if (!useAuthStore.getState().token) router.replace(`/login?redirect=${editId ? `/reviews/${editId}/edit` : '/reviews/write'}`);
+    if (useAuthStore.getState().token) setAuthed(true);
+    else router.replace(`/login?redirect=${editId ? `/reviews/${editId}/edit` : '/reviews/write'}`);
   }, [router, editId]);
 
   useEffect(() => {
@@ -100,7 +102,7 @@ export default function PostForm({ editId }: { editId?: number }) {
       <Navbar />
       <Body>
         <BoardTitle>다녀왔어요 {editId ? '글 수정' : '글쓰기'}</BoardTitle>
-        {missing ? (
+        {!authed ? null : missing ? (
           <Missing>수정할 수 없는 글이에요.</Missing>
         ) : !ready ? (
           <Missing>불러오는 중...</Missing>
@@ -190,7 +192,6 @@ export default function PostForm({ editId }: { editId?: number }) {
                       </label>
                     )}
                   </PhotoPick>
-                  <Notice>탕, 탈의실, 사우나 안에서 찍은 사진과 다른 사람이 나온 사진은 올릴 수 없어요. 어기면 글이 삭제되고 이용이 제한돼요.</Notice>
                 </div>
               </FormRow>
             </FormTable>

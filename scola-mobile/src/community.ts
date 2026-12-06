@@ -21,7 +21,7 @@ export const RULES = [
   '규칙을 어긴 글과 댓글은 신고를 받으면 숨겨지고, 운영자가 24시간 안에 검토해 삭제하거나 이용을 제한해요.',
 ];
 
-export interface Author { id: number | null; nickname: string | null; avatar?: string | null }
+export interface Author { id: number | null; nickname: string | null; avatar?: string | null; level?: number | null }
 
 export interface CommunityPost {
   id: number;

@@ -16,6 +16,26 @@ ActiveAdmin.register Place do
                 :bath_types, :special_rooms, :amenities, :tags,
                 app_category: []
 
+  scope("전체", :all, default: true)
+  scope("3D 없음") { |s| s.where(layout: nil).reorder(views: :desc) }
+  scope("3D 있음") { |s| s.where.not(layout: nil) }
+
+  member_action :layout, method: [:get, :put] do
+    if request.put?
+      layout = PlaceLayout.sanitize(params.require(:layout).to_unsafe_h)
+      resource.update_columns(layout: layout, layout_updated_at: Time.current)
+      render json: { ok: true, floors: layout&.dig("floors")&.size.to_i }
+    else
+      @web_base = ENV.fetch("WEB_BASE_URL", "https://scola.kr")
+      @page_title = "#{resource.name} 3D 배치도"
+      render "admin/places/layout"
+    end
+  end
+
+  action_item :layout, only: :show do
+    link_to "3D 배치도", layout_admin_place_path(resource)
+  end
+
   # ── 목록 ─────────────────────────────────────────────��────────────────────
   index do
     selectable_column
@@ -28,6 +48,7 @@ ActiveAdmin.register Place do
     column :is_24hours
     column(:리뷰, sortable: :visitor_review_count) { |p| p.visitor_review_count }
     column(:조회수, sortable: :views) { |p| number_with_delimiter(p.views) }
+    column("3D") { |p| p.layout.present? ? link_to("수정", layout_admin_place_path(p)) : link_to("만들기", layout_admin_place_path(p)) }
     column(:썸네일) { |p| image_tag(p.thumbnail, height: 40, loading: 'lazy') if p.thumbnail.present? }
     column(:수정일, sortable: :updated_at) { |p| p.updated_at.strftime('%Y-%m-%d') }
     actions

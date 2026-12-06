@@ -15,7 +15,7 @@ const AVATARS: Record<string, ImageSourcePropType> = {
 export default function UserAvatar({ avatar, size = 28 }: { avatar?: string | null; size?: number }) {
   return (
     <Image
-      source={(avatar && AVATARS[avatar]) || AVATARS.shark}
+      source={avatar?.startsWith('https://') ? { uri: avatar } : (avatar && AVATARS[avatar]) || AVATARS.shark}
       style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 1, borderColor: colors.gray100 }}
     />
   );

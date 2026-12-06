@@ -12,7 +12,7 @@ class Place < ApplicationRecord
   MEMBER_FIELDS = %w[sauna_type room_count sauna_temp hot_bath_temp cold_bath_temp bath_types special_rooms amenities].freeze
 
   def as_json(options = {})
-    super({ except: MEMBER_FIELDS }.merge(options || {}))
+    super({ except: MEMBER_FIELDS + %w[layout] }.merge(options || {}))
   end
 
   def self.ransackable_attributes(auth_object = nil)

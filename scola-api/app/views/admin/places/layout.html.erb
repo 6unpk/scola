@@ -1,0 +1,201 @@
+<%= tag.div id: "layout-editor", data: { layout: (resource.layout || {}).to_json, url: layout_admin_place_path(resource), web: @web_base, place: resource.id } %>
+<style>
+  #le { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; font-size: 13px; }
+  #le .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+  #le button { cursor: pointer; border: 1px solid #ccc !important; background: #fff !important; background-image: none !important; color: #333 !important; text-shadow: none !important; box-shadow: none !important; border-radius: 6px !important; padding: 5px 10px !important; font: 600 12px/1.4 -apple-system, "Apple SD Gothic Neo", sans-serif !important; letter-spacing: 0 !important; }
+  #le button.on { background: #0D0D0D !important; color: #fff !important; border-color: #0D0D0D !important; }
+  #le button.primary { background: #A62121 !important; color: #fff !important; border-color: #A62121 !important; font-weight: 700 !important; padding: 7px 16px !important; }
+  #le .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  #le svg { background: #FBF6EC; border: 1px solid #ddd; border-radius: 8px; user-select: none; touch-action: none; max-width: 100%; height: auto; }
+  #le .panel { border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-bottom: 12px; background: #fff; }
+  #le .panel label { display: block; margin-top: 8px; color: #555; }
+  #le .panel input { width: 100%; padding: 5px 8px; border: 1px solid #ccc; border-radius: 6px; }
+  #le .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #le iframe { width: 100%; height: 440px; border: 1px solid #ddd; border-radius: 8px; background: #FBF6EC; }
+  #le .hint { color: #888; line-height: 1.6; }
+  #le .status { margin-left: 8px; color: #888; }
+</style>
+<div id="le">
+  <div>
+    <div class="bar" id="le-floors"></div>
+    <div class="bar" id="le-palette"></div>
+    <svg id="le-grid"></svg>
+    <p class="hint">빈 칸을 끌어서 그리기, 블록을 끌어서 옮기기, 블록을 누르면 오른쪽에서 이름, 온도, 크기 수정. Delete 키로 삭제, Ctrl+S로 저장. 1칸은 1m입니다.</p>
+  </div>
+  <div>
+    <div class="panel">
+      <button class="primary" id="le-save">저장</button><span class="status" id="le-status"></span>
+    </div>
+    <div class="panel" id="le-zone"><span class="hint">블록을 선택하면 여기서 고칠 수 있어요.</span></div>
+    <iframe id="le-preview" title="3D 미리보기"></iframe>
+  </div>
+</div>
+<script>
+(function () {
+  var root = document.getElementById("layout-editor");
+  var W = 40, H = 28, C = 18;
+  var TYPES = [
+    ["hot", "온탕", "#E8734A", 40], ["cold", "냉탕", "#4A90D9", 18], ["outdoor", "노천탕", "#6BB8A8", 40],
+    ["dry", "건식 사우나", "#C8955C", 90], ["steam", "습식 사우나", "#9FB7C9", 50], ["kiln", "불한증막", "#8C4A3A", 70],
+    ["salt", "소금방", "#E2D9C6"], ["ice", "얼음방", "#A9DDF0"], ["sleep", "수면실", "#7F7AA8"], ["rest", "휴게실", "#CFC6B4"],
+    ["food", "식당", "#F0B54A"], ["kids", "키즈존", "#F29BB5"], ["gym", "헬스장", "#8E9AA6"], ["seshin", "세신", "#B7A6E0"],
+    ["locker", "탈의실", "#C9C9C9"], ["shower", "샤워", "#BFE3F2"], ["entrance", "입구", "#A62121"], ["stairs", "계단", "#6D6D6D"]
+  ];
+  var META = {}; TYPES.forEach(function (t) { META[t[0]] = { label: t[1], color: t[2], temp: t[3] }; });
+  var ROOMS = ["dry", "steam", "kiln", "salt", "ice", "sleep", "rest", "food", "kids", "gym", "seshin", "locker", "shower"];
+  var DOORS = [["n", "위"], ["s", "아래"], ["w", "왼쪽"], ["e", "오른쪽"], ["none", "없음"]];
+  var data = JSON.parse(root.dataset.layout || "{}");
+  var floors = (data.floors && data.floors.length) ? data.floors : [{ name: "1층", zones: [] }];
+  var cur = 0, tool = "hot", sel = null, drag = null, dirty = false;
+  var svg = document.getElementById("le-grid");
+  var frame = document.getElementById("le-preview");
+  var webOrigin = new URL(root.dataset.web).origin;
+  svg.setAttribute("viewBox", "0 0 " + W * C + " " + H * C);
+  svg.setAttribute("width", W * C); svg.setAttribute("height", H * C);
+  frame.src = root.dataset.web + "/embed/layout";
+
+  function layout() { return { version: 1, floors: floors }; }
+  function zones() { return floors[cur].zones; }
+  function changed() { dirty = true; status("저장 안 됨"); draw(); preview(); }
+  function status(t) { document.getElementById("le-status").textContent = t; }
+  function preview() { frame.contentWindow && frame.contentWindow.postMessage({ type: "scola-layout", layout: layout(), floor: cur }, webOrigin); }
+  window.addEventListener("message", function (e) { if (e.origin === webOrigin && e.data && e.data.type === "scola-layout-ready") preview(); });
+
+  function el(tag, attrs, parent) {
+    var n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  function drawFloors() {
+    var bar = document.getElementById("le-floors"); bar.innerHTML = "";
+    floors.forEach(function (f, i) {
+      var b = document.createElement("button"); b.textContent = f.name; if (i === cur) b.className = "on";
+      b.onclick = function () { cur = i; sel = null; drawAll(); preview(); }; bar.appendChild(b);
+    });
+    [["+ 층 추가", function () { floors.push({ name: (floors.length + 1) + "층", zones: [] }); cur = floors.length - 1; sel = null; drawAll(); changed(); }],
+     ["층 이름", function () { var n = prompt("층 이름 (예: 7층 남탕)", floors[cur].name); if (n) { floors[cur].name = n.slice(0, 20); drawAll(); changed(); } }],
+     ["층 복사", function () { floors.push(JSON.parse(JSON.stringify(floors[cur]))); floors[floors.length - 1].name += " 복사"; cur = floors.length - 1; drawAll(); changed(); }],
+     ["층 삭제", function () { if (floors.length > 1 && confirm(floors[cur].name + " 층을 삭제할까요?")) { floors.splice(cur, 1); cur = 0; sel = null; drawAll(); changed(); } }]
+    ].forEach(function (a) { var b = document.createElement("button"); b.textContent = a[0]; b.onclick = a[1]; bar.appendChild(b); });
+  }
+
+  function drawPalette() {
+    var bar = document.getElementById("le-palette"); bar.innerHTML = "";
+    TYPES.forEach(function (t) {
+      var b = document.createElement("button"); if (t[0] === tool) b.className = "on";
+      b.innerHTML = '<span class="sw" style="background:' + t[2] + '"></span>' + t[1];
+      b.onclick = function () { tool = t[0]; drawPalette(); }; bar.appendChild(b);
+    });
+  }
+
+  function draw() {
+    svg.innerHTML = "";
+    for (var x = 0; x <= W; x++) el("line", { x1: x * C, y1: 0, x2: x * C, y2: H * C, stroke: x % 5 ? "#efe6d2" : "#e0d3b8" }, svg);
+    for (var y = 0; y <= H; y++) el("line", { x1: 0, y1: y * C, x2: W * C, y2: y * C, stroke: y % 5 ? "#efe6d2" : "#e0d3b8" }, svg);
+    zones().forEach(function (z) {
+      var m = META[z.type];
+      el("rect", { x: z.x * C + 1, y: z.y * C + 1, width: z.w * C - 2, height: z.h * C - 2, rx: 4, fill: m.color, "fill-opacity": .85,
+        stroke: z === sel ? "#0D0D0D" : "#fff", "stroke-width": z === sel ? 3 : 1.5 }, svg);
+      if (ROOMS.indexOf(z.type) >= 0 && (z.door || "s") !== "none") {
+        var d = z.door || "s", L = z.x * C, T = z.y * C, R = (z.x + z.w) * C, B = (z.y + z.h) * C, mx = (L + R) / 2, my = (T + B) / 2, half = C / 2;
+        var seg = { n: [mx - half, T, mx + half, T], s: [mx - half, B, mx + half, B], w: [L, my - half, L, my + half], e: [R, my - half, R, my + half] }[d];
+        el("line", { x1: seg[0], y1: seg[1], x2: seg[2], y2: seg[3], stroke: "#fff", "stroke-width": 5, "stroke-linecap": "round" }, svg);
+        el("line", { x1: seg[0], y1: seg[1], x2: seg[2], y2: seg[3], stroke: "#A62121", "stroke-width": 2, "stroke-dasharray": "3 2" }, svg);
+      }
+      var t = el("text", { x: (z.x + z.w / 2) * C, y: (z.y + z.h / 2) * C + 4, "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "#1a1a1a" }, svg);
+      t.textContent = (z.label || m.label) + (z.temp != null ? " " + z.temp + "°" : "");
+    });
+    if (drag && drag.mode === "draw") {
+      var r = rectOf(drag.a, drag.b);
+      el("rect", { x: r.x * C, y: r.y * C, width: r.w * C, height: r.h * C, fill: META[tool].color, "fill-opacity": .5, stroke: "#0D0D0D", "stroke-dasharray": "4 3" }, svg);
+    }
+  }
+
+  function drawZonePanel() {
+    var p = document.getElementById("le-zone");
+    if (!sel) { p.innerHTML = '<span class="hint">블록을 선택하면 여기서 고칠 수 있어요.</span>'; return; }
+    p.innerHTML = '<b>' + META[sel.type].label + '</b>' +
+      '<label>이름<input id="z-label" maxlength="20"></label>' +
+      '<label>온도(°C, 비우면 표시 안 함)<input id="z-temp" type="number"></label>' +
+      '<div class="row2"><label>가로(m)<input id="z-w" type="number" min="1"></label><label>세로(m)<input id="z-h" type="number" min="1"></label></div>' +
+      (ROOMS.indexOf(sel.type) >= 0 ? '<label>출입구</label><div id="z-door" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px"></div>' : '') +
+      '<p style="margin-top:10px"><button id="z-del">블록 삭제</button></p>';
+    var f = { label: "z-label", temp: "z-temp", w: "z-w", h: "z-h" };
+    document.getElementById("z-label").value = sel.label || "";
+    document.getElementById("z-temp").value = sel.temp != null ? sel.temp : "";
+    document.getElementById("z-w").value = sel.w; document.getElementById("z-h").value = sel.h;
+    Object.keys(f).forEach(function (k) {
+      document.getElementById(f[k]).oninput = function (e) {
+        var v = e.target.value;
+        if (k === "label") sel.label = v;
+        else if (k === "temp") { if (v === "") delete sel.temp; else sel.temp = parseInt(v, 10); }
+        else { var n = Math.max(1, parseInt(v, 10) || 1); sel[k] = Math.min(n, (k === "w" ? W - sel.x : H - sel.y)); }
+        changed();
+      };
+    });
+    document.getElementById("z-del").onclick = removeSel;
+    var doorBox = document.getElementById("z-door");
+    if (doorBox) DOORS.forEach(function (d) {
+      var b = document.createElement("button"); b.textContent = d[1];
+      if ((sel.door || "s") === d[0]) b.className = "on";
+      b.onclick = function () { sel.door = d[0]; drawZonePanel(); changed(); };
+      doorBox.appendChild(b);
+    });
+  }
+
+  function drawAll() { drawFloors(); drawPalette(); draw(); drawZonePanel(); }
+  function removeSel() { if (!sel) return; zones().splice(zones().indexOf(sel), 1); sel = null; drawZonePanel(); changed(); }
+
+  function cell(e) {
+    var r = svg.getBoundingClientRect();
+    var x = Math.floor((e.clientX - r.left) / r.width * W), y = Math.floor((e.clientY - r.top) / r.height * H);
+    return { x: Math.max(0, Math.min(W - 1, x)), y: Math.max(0, Math.min(H - 1, y)) };
+  }
+  function rectOf(a, b) { return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x) + 1, h: Math.abs(a.y - b.y) + 1 }; }
+  function hit(p) { for (var i = zones().length - 1; i >= 0; i--) { var z = zones()[i]; if (p.x >= z.x && p.x < z.x + z.w && p.y >= z.y && p.y < z.y + z.h) return z; } return null; }
+
+  svg.addEventListener("pointerdown", function (e) {
+    svg.setPointerCapture(e.pointerId);
+    var p = cell(e), z = hit(p);
+    if (z) { sel = z; drag = { mode: "move", dx: p.x - z.x, dy: p.y - z.y, moved: false }; drawZonePanel(); draw(); }
+    else { sel = null; drag = { mode: "draw", a: p, b: p }; drawZonePanel(); draw(); }
+  });
+  svg.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    var p = cell(e);
+    if (drag.mode === "draw") { drag.b = p; draw(); }
+    else {
+      var nx = Math.max(0, Math.min(W - sel.w, p.x - drag.dx)), ny = Math.max(0, Math.min(H - sel.h, p.y - drag.dy));
+      if (nx !== sel.x || ny !== sel.y) { sel.x = nx; sel.y = ny; drag.moved = true; draw(); }
+    }
+  });
+  svg.addEventListener("pointerup", function () {
+    if (!drag) return;
+    if (drag.mode === "draw") {
+      var r = rectOf(drag.a, drag.b), m = META[tool];
+      var z = { type: tool, label: m.label, x: r.x, y: r.y, w: r.w, h: r.h };
+      if (m.temp != null) z.temp = m.temp;
+      zones().push(z); sel = z; drag = null; drawZonePanel(); changed();
+    } else { var moved = drag.moved; drag = null; if (moved) changed(); }
+  });
+
+  function save() {
+    status("저장 중...");
+    fetch(root.dataset.url, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": (document.querySelector("meta[name=csrf-token]") || {}).content || "" },
+      body: JSON.stringify({ layout: layout() })
+    }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function () { dirty = false; status("저장됨 " + new Date().toLocaleTimeString()); })
+      .catch(function () { status("저장 실패"); });
+  }
+  document.getElementById("le-save").onclick = save;
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); save(); }
+    if ((e.key === "Delete" || e.key === "Backspace") && sel && !/INPUT/.test(document.activeElement.tagName)) { e.preventDefault(); removeSel(); }
+  });
+  window.addEventListener("beforeunload", function (e) { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+  drawAll();
+})();
+</script>
