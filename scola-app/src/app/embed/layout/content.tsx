@@ -26,7 +26,7 @@ export default function EmbedLayout() {
   if (!state) return <div style={{ height: '100vh', display: 'grid', placeItems: 'center', color: '#999', background: '#FBF6EC' }}>배치도를 기다리는 중...</div>;
   return (
     <div style={{ height: '100vh', background: '#FBF6EC' }}>
-      <LayoutViewer layout={state.layout} floor={state.floor} height={typeof window !== 'undefined' ? window.innerHeight : 440} />
+      <LayoutViewer wheelZoom layout={state.layout} floor={state.floor} height={typeof window !== 'undefined' ? window.innerHeight : 440} />
     </div>
   );
 }

@@ -11,6 +11,8 @@ export interface LayoutZone {
 
 export interface LayoutFloor {
   name: string;
+  w?: number;
+  h?: number;
   zones: LayoutZone[];
 }
 

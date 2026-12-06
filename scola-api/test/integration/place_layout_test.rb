@@ -28,7 +28,7 @@ class PlaceLayoutTest < ActionDispatch::IntegrationTest
     assert_equal %w[hot dry cold], floor["zones"].map { |z| z["type"] }
     assert_nil floor["zones"].first["door"]
     assert_equal "e", floor["zones"][1]["door"]
-    assert_equal [39, 1], floor["zones"].last.values_at("x", "w")
+    assert_equal [79, 1], floor["zones"].last.values_at("x", "w")
     assert @place.layout_updated_at
   end
 
@@ -52,5 +52,14 @@ class PlaceLayoutTest < ActionDispatch::IntegrationTest
   test "admin list scope for places without 3D" do
     get "/admin/places", params: { scope: "3d" }
     assert_response :success
+  end
+
+  test "floor size is kept within limits and bounds its zones" do
+    put "/admin/places/#{@place.id}/layout", params: { layout: { floors: [
+      { name: "작은층", w: 12, h: 3, zones: [{ type: "hot", x: 10, y: 1, w: 5, h: 9 }] },
+    ] } }, as: :json
+    floor = @place.reload.layout["floors"].first
+    assert_equal [12, 6], floor.values_at("w", "h")
+    assert_equal [10, 2, 1, 5], floor["zones"].first.values_at("x", "w", "y", "h")
   end
 end

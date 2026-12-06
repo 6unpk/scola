@@ -95,6 +95,7 @@ class Api::V1::RegistrationsController < Devise::RegistrationsController
       return nil unless user
       jti = payload['jti']
       return nil if jti && JwtDenylist.exists?(jti: jti)
+      return nil if user.tokens_valid_after && payload['iat'].to_i < user.tokens_valid_after.to_i
       user
     rescue JWT::DecodeError
       nil

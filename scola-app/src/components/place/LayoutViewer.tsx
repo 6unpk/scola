@@ -40,6 +40,44 @@ const Tabs = styled.div`
   button[aria-pressed='true'] { background: #0D0D0D; color: white; }
 `;
 
+const Tools = styled.div`
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 1;
+  button {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.95);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+    color: #424242;
+    font-size: 18px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+`;
+
+const WheelHint = styled.div`
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(13, 13, 13, 0.78);
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  pointer-events: none;
+  z-index: 2;
+`;
+
 const Info = styled.div`
   position: absolute;
   left: 10px;
@@ -145,11 +183,13 @@ function buildZone(z: LayoutZone) {
   return group;
 }
 
-export default function LayoutViewer({ layout, floor: initialFloor = 0, height = 360 }: { layout: PlaceLayout; floor?: number; height?: number }) {
+export default function LayoutViewer({ layout, floor: initialFloor = 0, height = 360, wheelZoom = false }: { layout: PlaceLayout; floor?: number; height?: number; wheelZoom?: boolean }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [floor, setFloor] = useState(initialFloor);
   const [picked, setPicked] = useState<LayoutZone | null>(null);
-  const viewRef = useRef<{ floor: number; pos: THREE.Vector3; target: THREE.Vector3 } | null>(null);
+  const viewRef = useRef<{ key: string; pos: THREE.Vector3; target: THREE.Vector3 } | null>(null);
+  const camRef = useRef<{ zoom: (factor: number) => void; reset: () => void } | null>(null);
+  const [wheelHint, setWheelHint] = useState(false);
   const current = layout.floors[Math.min(floor, layout.floors.length - 1)];
 
   useEffect(() => { setFloor(initialFloor); }, [initialFloor]);
@@ -169,11 +209,13 @@ export default function LayoutViewer({ layout, floor: initialFloor = 0, height =
     scene.add(sun);
 
     const zones = current.zones ?? [];
-    const minX = Math.min(0, ...zones.map((z) => z.x)), maxX = Math.max(4, ...zones.map((z) => z.x + z.w));
-    const minY = Math.min(0, ...zones.map((z) => z.y)), maxY = Math.max(4, ...zones.map((z) => z.y + z.h));
+    const minX = 0, minY = 0;
+    const maxX = current.w ?? Math.max(4, ...zones.map((z) => z.x + z.w));
+    const maxY = current.h ?? Math.max(4, ...zones.map((z) => z.y + z.h));
     const cx = (minX + maxX) / 2, cz = (minY + maxY) / 2, span = Math.max(maxX - minX, maxY - minY, 6);
 
-    const ground = box(maxX - minX + 2, 0.1, maxY - minY + 2, '#F1E7D6');
+    const pad = current.w ? 0 : 2;
+    const ground = box(maxX - minX + pad, 0.1, maxY - minY + pad, '#F1E7D6');
     ground.position.set(cx, -0.05, cz);
     scene.add(ground);
     const pickables: THREE.Object3D[] = [];
@@ -185,13 +227,51 @@ export default function LayoutViewer({ layout, floor: initialFloor = 0, height =
 
     const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 500);
     camera.position.set(cx - span * 0.35, span * 0.95, cz + span * 1.05);
+    const home = { pos: camera.position.clone(), target: new THREE.Vector3(cx, 0, cz) };
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(cx, 0, cz);
+    controls.target.copy(home.target);
     controls.enableDamping = true;
-    controls.maxPolarAngle = Math.PI / 2.15;
+    controls.dampingFactor = 0.12;
+    controls.rotateSpeed = 0.5;
+    controls.zoomSpeed = 0.7;
+    controls.panSpeed = 0.7;
+    controls.screenSpacePanning = false;
+    controls.minPolarAngle = 0.35;
+    controls.maxPolarAngle = 1.15;
     controls.minDistance = 4;
-    controls.maxDistance = span * 3;
-    if (viewRef.current?.floor === floor) {
+    controls.maxDistance = span * 2.5;
+    controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+    const halfX = (maxX - minX) / 2 + 2, halfZ = (maxY - minY) / 2 + 2;
+    controls.addEventListener('change', () => {
+      const t = controls.target;
+      const nx = Math.min(cx + halfX, Math.max(cx - halfX, t.x)), nz = Math.min(cz + halfZ, Math.max(cz - halfZ, t.z));
+      if (nx !== t.x || nz !== t.z || t.y !== 0) {
+        camera.position.x += nx - t.x; camera.position.z += nz - t.z; camera.position.y -= t.y;
+        t.set(nx, 0, nz);
+      }
+    });
+    camRef.current = {
+      zoom: (factor) => {
+        const offset = camera.position.clone().sub(controls.target);
+        const len = Math.min(controls.maxDistance, Math.max(controls.minDistance, offset.length() * factor));
+        camera.position.copy(controls.target).add(offset.setLength(len));
+      },
+      reset: () => {
+        camera.position.copy(home.pos);
+        controls.target.copy(home.target);
+      },
+    };
+    let hintTimer = 0;
+    const onWheel = (e: WheelEvent) => {
+      if (wheelZoom || e.ctrlKey || e.metaKey) return;
+      e.stopPropagation();
+      setWheelHint(true);
+      window.clearTimeout(hintTimer);
+      hintTimer = window.setTimeout(() => setWheelHint(false), 1200);
+    };
+    host.addEventListener('wheel', onWheel, { capture: true });
+    const viewKey = `${floor}:${current.w ?? ''}x${current.h ?? ''}`;
+    if (viewRef.current?.key === viewKey) {
       camera.position.copy(viewRef.current.pos);
       controls.target.copy(viewRef.current.target);
     }
@@ -228,7 +308,9 @@ export default function LayoutViewer({ layout, floor: initialFloor = 0, height =
     loop();
 
     return () => {
-      viewRef.current = { floor, pos: camera.position.clone(), target: controls.target.clone() };
+      viewRef.current = { key: viewKey, pos: camera.position.clone(), target: controls.target.clone() };
+      host.removeEventListener('wheel', onWheel, { capture: true });
+      window.clearTimeout(hintTimer);
       cancelAnimationFrame(frame);
       ro.disconnect();
       controls.dispose();
@@ -243,7 +325,7 @@ export default function LayoutViewer({ layout, floor: initialFloor = 0, height =
       renderer.domElement.remove();
       setPicked(null);
     };
-  }, [current, floor]);
+  }, [current, floor, wheelZoom]);
 
   if (!current) return null;
   const meta = picked ? ZONE_META[picked.type] : null;
@@ -260,6 +342,14 @@ export default function LayoutViewer({ layout, floor: initialFloor = 0, height =
       {picked && meta && (
         <Info>{picked.label || meta.label}{picked.temp != null && <span>{picked.temp}°C</span>}<span>{meta.label}</span></Info>
       )}
+      <Tools>
+        <button type="button" aria-label="확대" onClick={() => camRef.current?.zoom(0.8)}>+</button>
+        <button type="button" aria-label="축소" onClick={() => camRef.current?.zoom(1.25)}>-</button>
+        <button type="button" aria-label="처음 시점" title="처음 시점" onClick={() => { viewRef.current = null; camRef.current?.reset(); }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
+        </button>
+      </Tools>
+      {wheelHint && <WheelHint>Ctrl 또는 ⌘ 키를 누른 채 스크롤하면 확대돼요</WheelHint>}
     </Wrap>
   );
 }

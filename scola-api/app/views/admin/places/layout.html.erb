@@ -33,7 +33,7 @@
 <script>
 (function () {
   var root = document.getElementById("layout-editor");
-  var W = 40, H = 28, C = 18;
+  var W = 40, H = 28, C = 18, MAX_W = 80, MAX_H = 60, MIN = 6;
   var TYPES = [
     ["hot", "온탕", "#E8734A", 40], ["cold", "냉탕", "#4A90D9", 18], ["outdoor", "노천탕", "#6BB8A8", 40],
     ["dry", "건식 사우나", "#C8955C", 90], ["steam", "습식 사우나", "#9FB7C9", 50], ["kiln", "불한증막", "#8C4A3A", 70],
@@ -50,8 +50,17 @@
   var svg = document.getElementById("le-grid");
   var frame = document.getElementById("le-preview");
   var webOrigin = new URL(root.dataset.web).origin;
-  svg.setAttribute("viewBox", "0 0 " + W * C + " " + H * C);
-  svg.setAttribute("width", W * C); svg.setAttribute("height", H * C);
+  function applySize() {
+    W = floors[cur].w || 40; H = floors[cur].h || 28;
+    C = Math.max(8, Math.min(18, Math.floor(720 / W), Math.floor(560 / H)));
+    svg.setAttribute("viewBox", "0 0 " + W * C + " " + H * C);
+    svg.setAttribute("width", W * C); svg.setAttribute("height", H * C);
+  }
+  function minSize() {
+    var w = MIN, h = MIN;
+    floors[cur].zones.forEach(function (z) { w = Math.max(w, z.x + z.w); h = Math.max(h, z.y + z.h); });
+    return { w: w, h: h };
+  }
   frame.src = root.dataset.web + "/embed/layout";
 
   function layout() { return { version: 1, floors: floors }; }
@@ -74,7 +83,22 @@
       var b = document.createElement("button"); b.textContent = f.name; if (i === cur) b.className = "on";
       b.onclick = function () { cur = i; sel = null; drawAll(); preview(); }; bar.appendChild(b);
     });
-    [["+ 층 추가", function () { floors.push({ name: (floors.length + 1) + "층", zones: [] }); cur = floors.length - 1; sel = null; drawAll(); changed(); }],
+    var size = document.createElement("span");
+    size.style.marginLeft = "10px";
+    size.innerHTML = '공간 크기 <input id="f-w" type="number" style="width:56px"> x <input id="f-h" type="number" style="width:56px"> m';
+    bar.appendChild(size);
+    var fw = size.querySelector("#f-w"), fh = size.querySelector("#f-h");
+    fw.value = W; fh.value = H; fw.min = MIN; fh.min = MIN; fw.max = MAX_W; fh.max = MAX_H;
+    function setSize() {
+      var m = minSize();
+      var w = Math.min(MAX_W, Math.max(m.w, parseInt(fw.value, 10) || W));
+      var h = Math.min(MAX_H, Math.max(m.h, parseInt(fh.value, 10) || H));
+      var tooSmall = (parseInt(fw.value, 10) || 0) < m.w || (parseInt(fh.value, 10) || 0) < m.h;
+      floors[cur].w = w; floors[cur].h = h; drawAll(); changed();
+      if (tooSmall) status("블록이 있어서 " + m.w + " x " + m.h + "m보다 작게 줄일 수 없어요");
+    }
+    fw.onchange = setSize; fh.onchange = setSize;
+    [["+ 층 추가", function () { floors.push({ name: (floors.length + 1) + "층", w: floors[cur].w || 40, h: floors[cur].h || 28, zones: [] }); cur = floors.length - 1; sel = null; drawAll(); changed(); }],
      ["층 이름", function () { var n = prompt("층 이름 (예: 7층 남탕)", floors[cur].name); if (n) { floors[cur].name = n.slice(0, 20); drawAll(); changed(); } }],
      ["층 복사", function () { floors.push(JSON.parse(JSON.stringify(floors[cur]))); floors[floors.length - 1].name += " 복사"; cur = floors.length - 1; drawAll(); changed(); }],
      ["층 삭제", function () { if (floors.length > 1 && confirm(floors[cur].name + " 층을 삭제할까요?")) { floors.splice(cur, 1); cur = 0; sel = null; drawAll(); changed(); } }]
@@ -145,7 +169,7 @@
     });
   }
 
-  function drawAll() { drawFloors(); drawPalette(); draw(); drawZonePanel(); }
+  function drawAll() { applySize(); drawFloors(); drawPalette(); draw(); drawZonePanel(); }
   function removeSel() { if (!sel) return; zones().splice(zones().indexOf(sel), 1); sel = null; drawZonePanel(); changed(); }
 
   function cell(e) {
