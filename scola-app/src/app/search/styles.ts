@@ -229,6 +229,7 @@ export const PlaceCard = styled.div`
 `;
 
 export const CardThumb = styled.div`
+  position: relative;
   height: 130px;
   overflow: hidden;
   border-bottom: 2px solid ${({ theme }) => theme.colors.dark};

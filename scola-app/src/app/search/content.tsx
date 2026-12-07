@@ -8,6 +8,7 @@ import Footer from '@/components/layout/Footer';
 import Checkbox from '@/components/ui/Checkbox';
 import Select from '@/components/ui/Select';
 import api from '@/lib/api';
+import { DetailBadges } from '@/components/place/PlaceCardItem';
 import LazyImage from '@/components/ui/LazyImage';
 import type { Place, PlacesResponse } from '@/types/place';
 import Link from 'next/link';
@@ -277,6 +278,7 @@ function SearchContent() {
                       alt={place.name}
                       fallback="/place-placeholder.svg"
                     />
+                    <DetailBadges place={place} />
                   </CardThumb>
                   <CardBody>
                     <CardName>{place.name}</CardName>

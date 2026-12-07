@@ -13,6 +13,7 @@ export interface Place {
   bookmarked?: boolean;
   layout?: import('@/lib/layout').PlaceLayout | null;
   has_layout?: boolean;
+  has_details?: boolean;
   longitude: number | null;
   latitude: number | null;
   business_hours: string | null;

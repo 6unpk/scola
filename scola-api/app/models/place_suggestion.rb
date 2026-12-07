@@ -54,7 +54,7 @@ class PlaceSuggestion < ApplicationRecord
   def payload_has_allowed_fields
     keys = payload.is_a?(Hash) ? payload.keys : []
     meaningful = keys.select { |k| payload[k].present? || payload[k] == false }
-    errors.add(:payload, '제보할 정보를 하나 이상 입력해주세요') if meaningful.empty?
+    errors.add(:payload, '제보할 정보를 하나 이상 입력해주세요') if meaningful.empty? && note.blank?
 
     unknown = keys - ALLOWED_FIELDS.keys
     errors.add(:payload, "허용되지 않은 항목: #{unknown.join(', ')}") if unknown.any?

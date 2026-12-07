@@ -12,7 +12,10 @@ class Place < ApplicationRecord
   MEMBER_FIELDS = %w[sauna_type room_count sauna_temp hot_bath_temp cold_bath_temp bath_types special_rooms amenities].freeze
 
   def as_json(options = {})
-    super({ except: MEMBER_FIELDS + %w[layout] }.merge(options || {}))
+    json = super({ except: MEMBER_FIELDS + %w[layout] }.merge(options || {}))
+    json["has_layout"] = layout.to_h.fetch("floors", []).any? { |f| f["zones"].present? } if has_attribute?(:layout)
+    json["has_details"] = bath_types.present? || special_rooms.present? || [sauna_temp, hot_bath_temp, cold_bath_temp].any?(&:present?) if (MEMBER_FIELDS - %w[sauna_type room_count amenities]).all? { |f| has_attribute?(f) }
+    json
   end
 
   def self.ransackable_attributes(auth_object = nil)

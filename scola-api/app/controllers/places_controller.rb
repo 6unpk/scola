@@ -230,7 +230,7 @@ class PlacesController < ApplicationController
 
   # GET /places/:id
   def show
-    render json: { status: { code: 200 }, data: @place.as_json.merge("has_layout" => @place.layout.to_h.fetch("floors", []).any? { |f| f["zones"].present? }) }
+    render json: { status: { code: 200 }, data: @place.as_json }
   end
 
   # POST /places/:id/view

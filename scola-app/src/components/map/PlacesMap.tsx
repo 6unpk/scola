@@ -55,6 +55,8 @@ function clusterIcon(naver: any, size: number) {
 }
 
 const MapCanvas = styled.div`
+  position: relative;
+  isolation: isolate;
   width: 100%;
   height: 100%;
 

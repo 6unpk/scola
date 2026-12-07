@@ -1,93 +1,90 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import styled from 'styled-components';
 import { RiCheckboxCircleFill } from '@remixicon/react';
 import Dialog, { DialogHeader, DialogTitle, DialogBody, DialogFooter } from '@/components/ui/Dialog';
 import { Input, Textarea, Label, FieldGroup } from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
-import Checkbox from '@/components/ui/Checkbox';
 import api from '@/lib/api';
 import { useAuthStore } from '@/store/authStore';
 import type { Place } from '@/types/place';
 
-const SAUNA_TYPES = ['건식', '습식', '건식+습식'];
-const GENDER_TYPES = ['남성전용', '여성전용', '남녀공용'];
+const TOPICS = [
+  { key: 'hours', label: '영업시간', memberOnly: false },
+  { key: 'price', label: '가격', memberOnly: false },
+  { key: 'baths', label: '탕 종류', memberOnly: true },
+  { key: 'rooms', label: '찜질방 시설', memberOnly: true },
+  { key: 'temps', label: '온도', memberOnly: true },
+  { key: 'facilities', label: '편의시설', memberOnly: false },
+  { key: 'etc', label: '폐업, 기타', memberOnly: false },
+] as const;
+type Topic = (typeof TOPICS)[number]['key'];
 
-const TEXT_FIELDS: { key: keyof Place; label: string; placeholder?: string }[] = [
-  { key: 'sauna_temp', label: '사우나 온도', placeholder: '예: 80~100°C' },
-  { key: 'hot_bath_temp', label: '온탕 온도', placeholder: '예: 42°C' },
-  { key: 'cold_bath_temp', label: '냉탕 온도', placeholder: '예: 15°C' },
-  { key: 'open_hours', label: '영업시간', placeholder: '예: 24시간 / 06:00 - 23:00' },
-  { key: 'admission_fee', label: '입장료', placeholder: '예: 성인 10,000원' },
-  { key: 'age_restriction', label: '이용 연령', placeholder: '예: 만 13세 이상' },
-];
-const NUMBER_FIELDS: { key: keyof Place; label: string; placeholder?: string }[] = [
-  { key: 'room_count', label: '방 개수', placeholder: '예: 5' },
-  { key: 'parking_count', label: '주차 대수', placeholder: '예: 50' },
-];
-const BOOL_FIELDS: { key: keyof Place; label: string }[] = [
+const BATHS = ['온탕', '열탕', '냉탕', '노천탕', '탄산탕', '약탕', '쑥탕', '한약탕', '소금탕', '버블탕', '황토탕', '족욕탕'];
+const ROOMS = ['불가마', '한증막', '불한증막', '숯가마', '황토방', '소금방', '얼음방', '맥반석방', '편백방', '게르마늄방'];
+const FACILITIES: { key: keyof Place; label: string }[] = [
   { key: 'is_24hours', label: '24시간' },
-  { key: 'has_restaurant', label: '식당/매점' },
+  { key: 'has_restaurant', label: '식당, 매점' },
   { key: 'has_sleep_room', label: '수면실' },
   { key: 'has_massage', label: '마사지' },
   { key: 'has_gym', label: '헬스장' },
   { key: 'kids_facility', label: '키즈 시설' },
   { key: 'membership_available', label: '회원권' },
 ];
-const ARRAY_FIELDS: { key: keyof Place; label: string; placeholder?: string }[] = [
-  { key: 'bath_types', label: '탕 종류', placeholder: '예: 온탕, 냉탕, 노천탕' },
-  { key: 'special_rooms', label: '특수 시설', placeholder: '예: 소금방, 황토방, 숯가마' },
-  { key: 'amenities', label: '기타 편의시설', placeholder: '예: 이발소, PC방, 카페' },
-  { key: 'tags', label: '태그', placeholder: '예: 불한증막, 프리미엄, 루프탑' },
+const TEMPS: { key: keyof Place; label: string }[] = [
+  { key: 'sauna_temp', label: '사우나' },
+  { key: 'hot_bath_temp', label: '온탕' },
+  { key: 'cold_bath_temp', label: '냉탕' },
 ];
 
-const StyledSelect = styled.select`
-  width: 100%;
-  padding: 8px 12px;
-  border: 1px solid ${({ theme }) => theme.colors.gray200};
-  border-radius: ${({ theme }) => theme.radius.md};
-  font-size: 14px;
-  color: ${({ theme }) => theme.colors.gray900};
-  background: ${({ theme }) => theme.colors.white};
-  outline: none;
-  &:focus { border-color: ${({ theme }) => theme.colors.primary}; border-width: 2px; }
+const Ask = styled.p`
+  font-size: 15px;
+  font-weight: 800;
+  color: ${({ theme }) => theme.colors.dark};
+  margin-bottom: 12px;
 `;
 
-const GroupTitle = styled.p`
-  font-size: 12px;
+const Chips = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+`;
+
+const Chip = styled.button<{ $on: boolean }>`
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1.5px solid ${({ $on, theme }) => ($on ? theme.colors.primary : theme.colors.gray200)};
+  background: ${({ $on, theme }) => ($on ? theme.colors.primary : theme.colors.white)};
+  color: ${({ $on, theme }) => ($on ? '#fff' : theme.colors.gray700)};
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+`;
+
+const Section = styled.div`
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid ${({ theme }) => theme.colors.gray100};
+`;
+
+const SectionLabel = styled.p`
+  font-size: 13px;
   font-weight: 800;
   color: ${({ theme }) => theme.colors.gray500};
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  margin: 18px 0 10px;
-  &:first-child { margin-top: 0; }
+  margin-bottom: 10px;
 `;
 
-const Grid = styled.div`
+const TempRow = styled.div`
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  @media (max-width: 480px) { grid-template-columns: 1fr; }
-`;
-
-const CheckGrid = styled.div`
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-`;
-
-const Intro = styled.p`
-  font-size: 13px;
-  line-height: 1.6;
-  color: ${({ theme }) => theme.colors.gray500};
-  margin-bottom: 4px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
 `;
 
 const ErrMsg = styled.p`
   font-size: 13px;
   color: ${({ theme }) => theme.colors.danger};
-  margin-top: 8px;
+  margin-top: 12px;
 `;
 
 const Success = styled.div`
@@ -97,7 +94,6 @@ const Success = styled.div`
   gap: 12px;
   text-align: center;
   padding: 24px 8px;
-  color: ${({ theme }) => theme.colors.gray700};
   svg { color: ${({ theme }) => theme.colors.success}; }
   strong { font-size: 16px; color: ${({ theme }) => theme.colors.dark}; }
   span { font-size: 13.5px; line-height: 1.6; color: ${({ theme }) => theme.colors.gray500}; }
@@ -109,63 +105,69 @@ interface Props {
   onClose: () => void;
 }
 
-type FormState = Record<string, string | boolean>;
-
-function buildInitial(place: Place): FormState {
-  const s: FormState = {};
-  [...TEXT_FIELDS, ...NUMBER_FIELDS].forEach(({ key }) => {
-    const v = place[key];
-    s[key] = v === null || v === undefined ? '' : String(v);
-  });
-  s.sauna_type = place.sauna_type ?? '';
-  s.gender_type = place.gender_type ?? '';
-  BOOL_FIELDS.forEach(({ key }) => { s[key] = place[key] === true; });
-  ARRAY_FIELDS.forEach(({ key }) => { s[key] = ((place[key] as string[]) ?? []).join(', '); });
-  return s;
-}
-
-function splitComma(v: string): string[] {
-  return v.split(',').map((x) => x.trim()).filter(Boolean);
-}
+const text = (v: unknown) => (v === null || v === undefined ? '' : String(v));
+const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
 export default function SuggestionModal({ place, open, onClose }: Props) {
-  const { user, isAuthenticated } = useAuthStore();
+  const { isAuthenticated } = useAuthStore();
   const authed = isAuthenticated();
 
-  const initial = useMemo(() => buildInitial(place), [place]);
-  const [form, setForm] = useState<FormState>(initial);
-  const [authorName, setAuthorName] = useState('');
+  const initial = useMemo(() => ({
+    open_hours: text(place.open_hours ?? place.business_hours),
+    admission_fee: text(place.admission_fee),
+    sauna_temp: text(place.sauna_temp),
+    hot_bath_temp: text(place.hot_bath_temp),
+    cold_bath_temp: text(place.cold_bath_temp),
+    bath_types: place.bath_types ?? [],
+    special_rooms: place.special_rooms ?? [],
+    facilities: FACILITIES.filter(({ key }) => place[key] === true).map(({ key }) => key as string),
+  }), [place]);
+
+  const [topics, setTopics] = useState<Topic[]>([]);
+  const [fields, setFields] = useState<Record<string, string>>({});
+  const [baths, setBaths] = useState<string[]>(initial.bath_types);
+  const [rooms, setRooms] = useState<string[]>(initial.special_rooms);
+  const [facilities, setFacilities] = useState<string[]>(initial.facilities);
   const [note, setNote] = useState('');
+  const [authorName, setAuthorName] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
 
-  const set = (key: string, value: string | boolean) => setForm((f) => ({ ...f, [key]: value }));
+  useEffect(() => {
+    if (!open) return;
+    setBaths(initial.bath_types);
+    setRooms(initial.special_rooms);
+    setFacilities(initial.facilities);
+  }, [open, initial]);
 
-  const buildPayload = (): Record<string, unknown> => {
+  const has = (t: Topic) => topics.includes(t);
+  const field = (key: keyof typeof initial) => fields[key] ?? (initial[key] as string);
+  const setField = (key: string, value: string) => setFields((f) => ({ ...f, [key]: value }));
+
+  const buildPayload = () => {
     const p: Record<string, unknown> = {};
-    [...TEXT_FIELDS, ...NUMBER_FIELDS].forEach(({ key }) => {
-      const v = (form[key] as string).trim();
+    const putText = (key: keyof typeof initial) => {
+      const v = field(key).trim();
       if (v && v !== initial[key]) p[key] = v;
-    });
-    (['sauna_type', 'gender_type'] as const).forEach((key) => {
-      const v = form[key] as string;
-      if (v && v !== initial[key]) p[key] = v;
-    });
-    BOOL_FIELDS.forEach(({ key }) => {
-      if (form[key] !== initial[key]) p[key] = form[key];
-    });
-    ARRAY_FIELDS.forEach(({ key }) => {
-      const arr = splitComma(form[key] as string);
-      if (arr.length && arr.join(', ') !== initial[key]) p[key] = arr;
+    };
+    if (has('hours')) putText('open_hours');
+    if (has('price')) putText('admission_fee');
+    if (has('temps')) TEMPS.forEach(({ key }) => putText(key as keyof typeof initial));
+    if (has('baths') && baths.length && !sameSet(baths, initial.bath_types)) p.bath_types = baths;
+    if (has('rooms') && rooms.length && !sameSet(rooms, initial.special_rooms)) p.special_rooms = rooms;
+    if (has('facilities')) FACILITIES.forEach(({ key }) => {
+      const on = facilities.includes(key as string);
+      if (on !== initial.facilities.includes(key as string)) p[key as string] = on;
     });
     return p;
   };
 
   const handleSubmit = async () => {
     const payload = buildPayload();
-    if (Object.keys(payload).length === 0) {
-      setError('추가하거나 수정할 정보를 입력해주세요.');
+    if (Object.keys(payload).length === 0 && !note.trim()) {
+      setError(topics.length ? '바뀐 내용을 입력하거나 골라주세요.' : '어떤 정보가 다른지 먼저 골라주세요.');
       return;
     }
     if (!authed && !authorName.trim()) {
@@ -176,11 +178,7 @@ export default function SuggestionModal({ place, open, onClose }: Props) {
     setSubmitting(true);
     try {
       await api.post(`/places/${place.id}/suggestions`, {
-        suggestion: {
-          payload,
-          author_name: authed ? undefined : authorName.trim(),
-          note: note.trim() || undefined,
-        },
+        suggestion: { payload, author_name: authed ? undefined : authorName.trim(), note: note.trim() || undefined },
       });
       setDone(true);
     } catch (e) {
@@ -192,18 +190,22 @@ export default function SuggestionModal({ place, open, onClose }: Props) {
   };
 
   const handleClose = () => {
-    setForm(initial);
-    setAuthorName('');
+    setTopics([]);
+    setFields({});
+    setBaths(initial.bath_types);
+    setRooms(initial.special_rooms);
+    setFacilities(initial.facilities);
     setNote('');
+    setAuthorName('');
     setError('');
     setDone(false);
     onClose();
   };
 
   return (
-    <Dialog open={open} onClose={handleClose} maxWidth="560px">
+    <Dialog open={open} onClose={handleClose} maxWidth="520px">
       <DialogHeader>
-        <DialogTitle>{done ? '제보 완료' : `${place.name} 정보 제보`}</DialogTitle>
+        <DialogTitle>{done ? '제보 완료' : '정보 수정 제보'}</DialogTitle>
       </DialogHeader>
 
       {done ? (
@@ -211,7 +213,7 @@ export default function SuggestionModal({ place, open, onClose }: Props) {
           <Success>
             <RiCheckboxCircleFill size={44} />
             <strong>제보 감사합니다!</strong>
-            <span>검토 후 실제 정보에 반영됩니다.<br />더 정확한 스콜라를 함께 만들어요.</span>
+            <span>확인 후 바로 반영할게요.</span>
           </Success>
           <DialogFooter>
             <Button variant="primary" onClick={handleClose}>닫기</Button>
@@ -220,77 +222,85 @@ export default function SuggestionModal({ place, open, onClose }: Props) {
       ) : (
         <>
           <DialogBody>
-            <Intro>알고 계신 정보만 채워주세요. 비어있는 항목은 건드리지 않아도 됩니다.</Intro>
-
-            <GroupTitle>사우나 스펙</GroupTitle>
-            <Grid>
-              <FieldGroup>
-                <Label>사우나 종류</Label>
-                <StyledSelect value={form.sauna_type as string} onChange={(e) => set('sauna_type', e.target.value)}>
-                  <option value="">-- 선택 --</option>
-                  {SAUNA_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-                </StyledSelect>
-              </FieldGroup>
-              <FieldGroup>
-                <Label>성별 구분</Label>
-                <StyledSelect value={form.gender_type as string} onChange={(e) => set('gender_type', e.target.value)}>
-                  <option value="">-- 선택 --</option>
-                  {GENDER_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-                </StyledSelect>
-              </FieldGroup>
-              {[...TEXT_FIELDS.slice(0, 3), ...NUMBER_FIELDS].map(({ key, label, placeholder }) => (
-                <FieldGroup key={key}>
-                  <Label>{label}</Label>
-                  <Input
-                    value={form[key] as string}
-                    inputMode={NUMBER_FIELDS.some((n) => n.key === key) ? 'numeric' : undefined}
-                    placeholder={placeholder}
-                    onChange={(e) => set(key, e.target.value)}
-                  />
-                </FieldGroup>
+            <Ask>{place.name}에서 어떤 정보가 다른가요?</Ask>
+            <Chips>
+              {TOPICS.filter(({ memberOnly }) => authed || !memberOnly).map(({ key, label }) => (
+                <Chip key={key} type="button" $on={has(key)} onClick={() => setTopics((t) => (t.includes(key) ? t.filter((x) => x !== key) : [...t, key]))}>
+                  {label}
+                </Chip>
               ))}
-            </Grid>
+            </Chips>
 
-            <GroupTitle>영업/이용</GroupTitle>
-            <Grid>
-              {TEXT_FIELDS.slice(3).map(({ key, label, placeholder }) => (
-                <FieldGroup key={key}>
-                  <Label>{label}</Label>
-                  <Input value={form[key] as string} placeholder={placeholder} onChange={(e) => set(key, e.target.value)} />
-                </FieldGroup>
-              ))}
-            </Grid>
+            {has('hours') && (
+              <Section>
+                <SectionLabel>영업시간</SectionLabel>
+                <Input value={field('open_hours')} placeholder="예: 24시간 / 05:00 - 22:00" onChange={(e) => setField('open_hours', e.target.value)} />
+              </Section>
+            )}
 
-            <GroupTitle>편의시설 (있는 것만 체크)</GroupTitle>
-            <CheckGrid>
-              {BOOL_FIELDS.map(({ key, label }) => (
-                <Checkbox key={key} label={label} checked={form[key] as boolean} onChange={(c) => set(key, c)} />
-              ))}
-            </CheckGrid>
+            {has('price') && (
+              <Section>
+                <SectionLabel>가격</SectionLabel>
+                <Input value={field('admission_fee')} placeholder="예: 대인 12,000원, 찜질복 2,000원" onChange={(e) => setField('admission_fee', e.target.value)} />
+              </Section>
+            )}
 
-            <GroupTitle>탕/시설 (쉼표로 구분)</GroupTitle>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {ARRAY_FIELDS.map(({ key, label, placeholder }) => (
-                <FieldGroup key={key}>
-                  <Label>{label}</Label>
-                  <Input value={form[key] as string} placeholder={placeholder} onChange={(e) => set(key, e.target.value)} />
-                </FieldGroup>
-              ))}
-            </div>
+            {has('baths') && (
+              <Section>
+                <SectionLabel>있는 탕을 눌러 주세요</SectionLabel>
+                <Chips>
+                  {BATHS.map((b) => <Chip key={b} type="button" $on={baths.includes(b)} onClick={() => setBaths((l) => toggle(l, b))}>{b}</Chip>)}
+                </Chips>
+              </Section>
+            )}
 
-            <GroupTitle>{authed ? '메모 (선택)' : '작성자'}</GroupTitle>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {!authed && (
-                <FieldGroup>
-                  <Label>닉네임</Label>
-                  <Input value={authorName} placeholder="닉네임 (최대 20자)" maxLength={20} onChange={(e) => setAuthorName(e.target.value)} />
-                </FieldGroup>
-              )}
-              <FieldGroup>
-                <Label>메모 (선택)</Label>
-                <Textarea value={note} placeholder="관리자에게 남길 참고사항이 있다면 적어주세요." maxLength={200} onChange={(e) => setNote(e.target.value)} />
-              </FieldGroup>
-            </div>
+            {has('rooms') && (
+              <Section>
+                <SectionLabel>있는 찜질방을 눌러 주세요</SectionLabel>
+                <Chips>
+                  {ROOMS.map((r) => <Chip key={r} type="button" $on={rooms.includes(r)} onClick={() => setRooms((l) => toggle(l, r))}>{r}</Chip>)}
+                </Chips>
+              </Section>
+            )}
+
+            {has('temps') && (
+              <Section>
+                <SectionLabel>아는 온도만 적어 주세요 (°C)</SectionLabel>
+                <TempRow>
+                  {TEMPS.map(({ key, label }) => (
+                    <FieldGroup key={key}>
+                      <Label>{label}</Label>
+                      <Input value={field(key as keyof typeof initial)} inputMode="numeric" placeholder="예: 90" onChange={(e) => setField(key as string, e.target.value)} />
+                    </FieldGroup>
+                  ))}
+                </TempRow>
+              </Section>
+            )}
+
+            {has('facilities') && (
+              <Section>
+                <SectionLabel>있는 것을 눌러 주세요</SectionLabel>
+                <Chips>
+                  {FACILITIES.map(({ key, label }) => (
+                    <Chip key={key} type="button" $on={facilities.includes(key as string)} onClick={() => setFacilities((l) => toggle(l, key as string))}>{label}</Chip>
+                  ))}
+                </Chips>
+              </Section>
+            )}
+
+            {(has('etc') || topics.length > 0) && (
+              <Section>
+                <SectionLabel>{has('etc') ? '어떤 내용인가요?' : '더 알려줄 내용 (선택)'}</SectionLabel>
+                <Textarea value={note} maxLength={200} placeholder={has('etc') ? '예: 2025년 말에 폐업했어요' : '예: 남탕만 노천탕이 있어요'} onChange={(e) => setNote(e.target.value)} />
+              </Section>
+            )}
+
+            {!authed && topics.length > 0 && (
+              <Section>
+                <SectionLabel>닉네임</SectionLabel>
+                <Input value={authorName} placeholder="최대 20자" maxLength={20} onChange={(e) => setAuthorName(e.target.value)} />
+              </Section>
+            )}
 
             {error && <ErrMsg>{error}</ErrMsg>}
           </DialogBody>
@@ -298,7 +308,7 @@ export default function SuggestionModal({ place, open, onClose }: Props) {
           <DialogFooter>
             <Button variant="outline" onClick={handleClose} disabled={submitting}>취소</Button>
             <Button variant="primary" onClick={handleSubmit} disabled={submitting}>
-              {submitting ? '제출 중...' : '제보하기'}
+              {submitting ? '보내는 중...' : '제보하기'}
             </Button>
           </DialogFooter>
         </>

@@ -14,6 +14,8 @@ type NaverNS = {
 };
 
 const MapBox = styled.div`
+  position: relative;
+  isolation: isolate;
   width: 100%;
   height: 260px;
   border-radius: ${({ theme }) => theme.radius.md};

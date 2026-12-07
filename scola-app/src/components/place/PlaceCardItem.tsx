@@ -1,7 +1,7 @@
 'use client';
 
 import styled from 'styled-components';
-import { Star, MapPin, Clock } from 'lucide-react';
+import { Star, MapPin, Clock, Box, ListChecks } from 'lucide-react';
 import LazyImage from '@/components/ui/LazyImage';
 import type { Place } from '@/types/place';
 import { cardBase, cardHover, cardThumbDivider, tagBase } from '@/components/ui/Card';
@@ -20,12 +20,48 @@ export const PlaceCard = styled.div`
 `;
 
 export const PlaceThumbnail = styled.div`
+  position: relative;
   height: 140px;
   overflow: hidden;
   ${cardThumbDivider}
 `;
 
 export const PlaceBody = styled.div`padding: 14px; flex: 1;`;
+
+const Badges = styled.div`
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  pointer-events: none;
+`;
+
+const Badge = styled.span<{ $accent?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: ${({ $accent, theme }) => ($accent ? theme.colors.primary : 'rgba(13,13,13,0.78)')};
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+`;
+
+export function DetailBadges({ place }: { place: Pick<Place, 'has_layout' | 'has_details'> }) {
+  if (!place.has_layout && !place.has_details) return null;
+  return (
+    <Badges>
+      {place.has_layout && <Badge $accent><Box size={11} strokeWidth={2.6} />3D 배치도</Badge>}
+      {place.has_details && <Badge><ListChecks size={11} strokeWidth={2.6} />상세 정보</Badge>}
+    </Badges>
+  );
+}
 
 export const PlaceName = styled.h3`
   font-size: 15px;
@@ -137,6 +173,7 @@ export default function PlaceCardItem({ place, onClick }: Props) {
           alt={place.name}
           fallback="/place-placeholder.svg"
         />
+        <DetailBadges place={place} />
       </PlaceThumbnail>
       <PlaceBody>
         <PlaceName>{place.name}</PlaceName>
