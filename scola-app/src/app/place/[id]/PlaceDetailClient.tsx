@@ -56,7 +56,6 @@ const LayoutTeaser = styled(Link)`
     padding: 16px;
     background: linear-gradient(180deg, rgba(251,246,236,0.25) 0%, rgba(13,13,13,0.45) 100%);
   }
-  svg { width: 40px; height: 40px; padding: 9px; border-radius: 50%; background: white; color: #A62121; box-shadow: 0 4px 14px rgba(0,0,0,0.18); }
   strong { font-size: 16px; font-weight: 800; color: white; text-shadow: 0 1px 6px rgba(0,0,0,0.45); word-break: keep-all; }
   span { margin-top: 4px; padding: 10px 18px; border-radius: 999px; background: #A62121; color: white; font-size: 14px; font-weight: 700; box-shadow: 0 4px 14px rgba(166,33,33,0.35); }
   &:hover span { background: #8F1C1C; }
@@ -68,6 +67,9 @@ const BATH_COLORS: Record<string, string> = {
   버블탕: '#29B6F6', 탄산탕: '#26C6DA', 황토탕: '#A1887F', 족욕탕: '#EC407A',
   좌욕탕: '#7E57C2',
 };
+const BATH_ORDER = ['열탕', '온탕', '약탕', '한약탕', '쑥탕', '황토탕', '소금탕', '탄산탕', '버블탕', '노천탕', '족욕탕', '좌욕탕', '냉탕'];
+const COLD_NAMES = ['냉탕', '얼음방', '빙설방', '아이스배스'];
+const tankIcon = (name: string, bath: boolean) => COLD_NAMES.includes(name) ? <RiSnowflakeLine size={16} /> : bath ? <RiDropLine size={16} /> : <RiFireLine size={16} />;
 const SPECIAL_COLORS: Record<string, string> = {
   소금방: '#FFA726', 얼음방: '#29B6F6', 빙설방: '#29B6F6', 아이스배스: '#42A5F5',
   숯가마: '#546E7A', 맥반석방: '#8D6E63', 게르마늄방: '#66BB6A', 편백방: '#81C784',
@@ -92,13 +94,11 @@ const SectionTitle = styled.h2`font-size:14px;font-weight:800;color:${({theme})=
 const InfoList = styled.div`display:flex;flex-direction:column;gap:11px;`;
 const InfoRow = styled.div`display:flex;align-items:flex-start;gap:10px;font-size:14px;color:${({theme})=>theme.colors.gray700};line-height:1.55;svg{flex-shrink:0;margin-top:2px;color:${({theme})=>theme.colors.gray400};}a{color:${({theme})=>theme.colors.primary};text-decoration:none;&:hover{text-decoration:underline;}}`;
 const HoursDetail = styled.div`display:flex;flex-direction:column;gap:3px;font-size:13px;color:${({theme})=>theme.colors.gray500};margin-top:4px;`;
-const TankGrid = styled.div`display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;`;
-const TankCard = styled.div<{$color:string}>`border-radius:${({theme})=>theme.radius.md};border:2px solid ${({theme})=>theme.colors.dark};overflow:hidden;`;
-const TankTop = styled.div<{$color:string}>`height:5px;background:${({$color})=>$color};`;
-const TankBody = styled.div`padding:14px 12px;display:flex;flex-direction:column;align-items:center;gap:6px;`;
-const TankName = styled.p`font-size:13px;font-weight:800;color:${({theme})=>theme.colors.dark};`;
-const TempBig = styled.p<{$color:string}>`font-size:26px;font-weight:800;color:${({$color})=>$color};line-height:1;`;
-const TempUnit = styled.span`font-size:13px;font-weight:600;color:${({theme})=>theme.colors.gray400};`;
+const TankGrid = styled.div`display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;`;
+const TankTile = styled.div<{$color:string}>`display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:${({$color})=>$color}14;border:1.5px solid ${({$color})=>$color}38;`;
+const TankIcon = styled.span<{$color:string}>`flex-shrink:0;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${({$color})=>$color};color:#fff;`;
+const TankName = styled.span`flex:1;min-width:0;font-size:14px;font-weight:800;color:${({theme})=>theme.colors.dark};word-break:keep-all;`;
+const TankTemp = styled.span<{$color:string}>`font-size:17px;font-weight:800;color:${({$color})=>$color};white-space:nowrap;small{font-size:11px;font-weight:700;margin-left:1px;}`;
 const AmenityGrid = styled.div`display:grid;grid-template-columns:1fr 1fr;gap:0;`;
 const AmenityRow = styled.div<{$status:'yes'|'no'|'unknown'}>`display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid ${({theme})=>theme.colors.gray100};font-size:13px;font-weight:600;color:${({$status,theme})=>$status==='yes'?theme.colors.dark:theme.colors.gray300};&:nth-child(odd){border-right:1px solid ${({theme})=>theme.colors.gray100};}&:last-child,&:nth-last-child(2):nth-child(odd){border-bottom:none;}`;
 const AmenityStatus = styled.span<{$status:'yes'|'no'|'unknown'}>`display:flex;align-items:center;color:${({$status,theme})=>$status==='yes'?theme.colors.success:theme.colors.gray300};`;
@@ -293,7 +293,6 @@ export default function PlaceDetailClient({ place, regionLinks }: Props) {
               <LayoutTeaser href={`/login?redirect=/place/${place.id}`}>
                 <img src="/brand/layout-teaser.jpg" alt="" />
                 <div>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
                   <strong>이곳의 탕, 사우나 배치를 3D로 볼 수 있어요</strong>
                   <span>로그인하고 3D로 보기</span>
                 </div>
@@ -399,17 +398,15 @@ export default function PlaceDetailClient({ place, regionLinks }: Props) {
             <Card>
               <SectionTitle><RiDropLine size={14} /> 탕 종류</SectionTitle>
               <TankGrid>
-                {full.bath_types.map((name) => {
+                {[...full.bath_types].sort((a, b) => (BATH_ORDER.indexOf(a) + 1 || 99) - (BATH_ORDER.indexOf(b) + 1 || 99)).map((name) => {
                   const color = BATH_COLORS[name] ?? '#9E9E9E';
+                  const temp = name === '냉탕' ? full.cold_bath_temp : name === '온탕' ? full.hot_bath_temp : null;
                   return (
-                    <TankCard key={name} $color={color}>
-                      <TankTop $color={color} />
-                      <TankBody>
-                        <TankName>{name}</TankName>
-                        {(name === '냉탕' && full.cold_bath_temp) && <TempBig $color={color}>{full.cold_bath_temp.replace('°C','')}<TempUnit>°C</TempUnit></TempBig>}
-                        {((name === '온탕' || name === '열탕') && full.hot_bath_temp) && <TempBig $color={color}>{full.hot_bath_temp.replace('°C','')}<TempUnit>°C</TempUnit></TempBig>}
-                      </TankBody>
-                    </TankCard>
+                    <TankTile key={name} $color={color}>
+                      <TankIcon $color={color}>{tankIcon(name, true)}</TankIcon>
+                      <TankName>{name}</TankName>
+                      {temp && <TankTemp $color={color}>{temp.replace('°C','')}<small>°C</small></TankTemp>}
+                    </TankTile>
                   );
                 })}
               </TankGrid>
@@ -423,10 +420,10 @@ export default function PlaceDetailClient({ place, regionLinks }: Props) {
                 {full.special_rooms.map((name) => {
                   const color = SPECIAL_COLORS[name] ?? '#9E9E9E';
                   return (
-                    <TankCard key={name} $color={color}>
-                      <TankTop $color={color} />
-                      <TankBody><TankName>{name}</TankName></TankBody>
-                    </TankCard>
+                    <TankTile key={name} $color={color}>
+                      <TankIcon $color={color}>{tankIcon(name, false)}</TankIcon>
+                      <TankName>{name}</TankName>
+                    </TankTile>
                   );
                 })}
               </TankGrid>

@@ -23,6 +23,7 @@ module Api
           render json: { data: { need_link: true, link_token: link_token, nickname: profile[:nickname] } }
         end
       rescue KakaoAuth::Error => e
+        Rails.logger.error("[kakao login] #{e.message} redirect_uri=#{redirect_uri} secret=#{ENV['KAKAO_CLIENT_SECRET'].present?}")
         render json: { error: "카카오 로그인에 실패했습니다. #{e.message}" }, status: :bad_gateway
       end
 
