@@ -74,6 +74,11 @@ function SearchContent() {
   const regionHit = REGION_INFO.find((r) => r.name === trimmedQuery || r.slug === FULL_NAME_TO_SLUG[trimmedQuery] || `${r.name}도` === trimmedQuery);
   const [loading, setLoading] = useState(true);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const urlQuery = searchParams.get('q') ?? '';
+  useEffect(() => {
+    logNextSearch.current = Boolean(urlQuery);
+    setQuery(urlQuery);
+  }, [urlQuery]);
 
   const fetchPlaces = useCallback(async () => {
     setLoading(true);

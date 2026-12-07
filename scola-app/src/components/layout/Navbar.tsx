@@ -64,6 +64,9 @@ export default function Navbar() {
   const pathname = usePathname();
   const { user, token, logout } = useAuthStore();
   const [query, setQuery] = useState('');
+  useEffect(() => {
+    if (pathname === '/search') setQuery(new URLSearchParams(window.location.search).get('q') ?? '');
+  }, [pathname]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [hardcodedPool] = useState(() => shuffledPool());
   const [realPopular, setRealPopular] = useState<string[]>([]);

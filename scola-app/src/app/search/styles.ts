@@ -14,6 +14,10 @@ export const SearchBar = styled.div`
   background: ${({ theme }) => theme.colors.dark};
   border-bottom: 2px solid ${({ theme }) => theme.colors.primaryDark};
   padding: 16px 20px;
+
+  @media (min-width: 769px) {
+    display: none;
+  }
 `;
 
 export const SearchBarInner = styled.div`
