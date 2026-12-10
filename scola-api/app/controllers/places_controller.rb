@@ -8,6 +8,8 @@ class PlacesController < ApplicationController
     '강원' => ['강원특별자치도', '강원도'],
     '전북' => ['전북특별자치도', '전라북도'],
     '전라도' => ['전북특별자치도', '전라북도', '전라남도'],
+    '전남광주' => ['광주광역시', '전라남도'],
+    '전남광주통합특별시' => ['광주광역시', '전라남도'],
     '경상도' => ['경상북도', '경상남도'],
     '충청도' => ['충청북도', '충청남도'],
     '제주도' => ['제주특별자치도'],
@@ -269,7 +271,7 @@ class PlacesController < ApplicationController
   end
 
   def keyword_scope(scope, raw)
-    tokens = raw.to_s.gsub(/[ㄱ-ㅎㅏ-ㅣ]+/, " ").split.map { |t| strip_filler(t) }.reject(&:blank?).uniq.flat_map { |t| split_glued(t) }.uniq
+    tokens = raw.to_s.gsub(/[ㄱ-ㅎㅏ-ㅣ·,\/|]+/, " ").split.map { |t| strip_filler(t) }.reject(&:blank?).uniq.flat_map { |t| split_glued(t) }.uniq
     return scope if tokens.empty?
 
     combined = tokens.reduce(scope) { |sc, t| sc.where(token_condition(t)) }

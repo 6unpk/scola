@@ -1,7 +1,9 @@
 import api from '@/lib/api';
 import { useAuthStore } from '@/store/authStore';
 
-export type Category = 'visit' | 'question' | 'free';
+export type Category = 'visit' | 'question' | 'free' | 'poll';
+
+export interface Poll { options: string[]; counts: number[]; total: number; my_vote: number | null }
 
 export const REPORT_REASONS = ['욕설, 비하', '음란물, 불법 촬영', '광고, 도배', '개인정보 노출', '기타'];
 
@@ -29,6 +31,7 @@ export interface CommunityPost {
   mine: boolean;
   author: Author;
   place: { id: number; name: string; thumbnail: string | null; address: string | null } | null;
+  poll: Poll | null;
 }
 
 export interface CommunityComment { id: number; body: string; created_at: string; mine: boolean; author: Author }
@@ -41,7 +44,7 @@ export interface BoardPage {
 }
 
 export async function fetchBoard(page: number, q: string) {
-  const res = await api.get('/api/v1/community/posts', { params: { category: 'visit', page, q: q || undefined } });
+  const res = await api.get('/api/v1/community/posts', { params: { category: ['visit', 'poll'], page, q: q || undefined } });
   return res.data as BoardPage;
 }
 
@@ -65,7 +68,25 @@ export function fullDate(iso: string) {
 }
 
 export async function fetchPost(id: number) {
-  return (await api.get(`/api/v1/community/posts/${id}`)).data.data as PostDetail;
+  return (await api.get(`/api/v1/community/posts/${id}`, { headers: voterHeader() })).data.data as PostDetail;
+}
+
+function voterHeader() {
+  let id = localStorage.getItem('scola-voter');
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem('scola-voter', id);
+  }
+  return { 'X-Voter': id };
+}
+
+export async function vote(id: number, option: number) {
+  return (await api.post(`/api/v1/community/posts/${id}/vote`, { option }, { headers: voterHeader() })).data.data as Poll;
+}
+
+export async function fetchLatestPoll() {
+  const res = await api.get('/api/v1/community/posts', { params: { category: 'poll', page: 1 }, headers: voterHeader() });
+  return ((res.data as BoardPage).data[0] ?? null) as CommunityPost | null;
 }
 
 export async function setLike(id: number, on: boolean) {

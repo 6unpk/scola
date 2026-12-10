@@ -9,6 +9,16 @@ class Place < ApplicationRecord
     "seshin" => "세신샵", "hotel" => "호텔", "waterpark" => "워터파크"
   }.freeze
 
+  GWANGJU_DISTRICTS = %w[동구 서구 남구 북구 광산구].freeze
+
+  before_save { self.address = Place.legacy_region(address); self.road_address = Place.legacy_region(road_address) }
+
+  def self.legacy_region(addr)
+    return addr unless addr&.match?(/\A전남광주(통합)?특별시\s/)
+    rest = addr.sub(/\A\S+\s+/, "")
+    "#{GWANGJU_DISTRICTS.include?(rest.split.first) ? '광주광역시' : '전라남도'} #{rest}"
+  end
+
   MEMBER_FIELDS = %w[sauna_type room_count sauna_temp hot_bath_temp cold_bath_temp bath_types special_rooms amenities].freeze
 
   def as_json(options = {})

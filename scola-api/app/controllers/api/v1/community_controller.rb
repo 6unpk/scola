@@ -5,16 +5,18 @@ module Api
       IMAGE_TYPES = { "image/jpeg" => ".jpg", "image/png" => ".png", "image/webp" => ".webp" }.freeze
       MAX_IMAGE_BYTES = 8.megabytes
 
-      before_action :authenticate_user!, except: [:index, :show]
+      before_action :authenticate_user!, except: [:index, :show, :vote]
       before_action :require_writer!, only: [:create, :update, :create_comment, :upload]
 
       rate_limit to: 5, within: 1.minute, only: :create, by: -> { current_user&.id || request.remote_ip }, with: -> { too_many }
       rate_limit to: 15, within: 1.minute, only: :create_comment, by: -> { current_user&.id || request.remote_ip }, with: -> { too_many }
+      rate_limit to: 20, within: 1.minute, only: :vote, by: -> { request.remote_ip }, with: -> { too_many }
       rate_limit to: 20, within: 1.minute, only: :upload, by: -> { current_user&.id || request.remote_ip }, with: -> { too_many }
 
       def index
         scope = without_blocked(Review.visible.includes(:user, :place).order(id: :desc))
-        scope = scope.where(category: params[:category]) if Review::CATEGORIES.include?(params[:category])
+        cats = Array(params[:category]) & Review::CATEGORIES
+        scope = scope.where(category: cats) if cats.any?
         if params[:q].present?
           q = "%#{ActiveRecord::Base.sanitize_sql_like(params[:q].to_s.strip)}%"
           scope = scope.left_joins(:place).where("reviews.body ILIKE :q OR places.name ILIKE :q", q: q)
@@ -40,6 +42,7 @@ module Api
 
       def create
         attrs = params.require(:post).permit(:category, :body, :rating, :place_id, tags: [], images: [])
+        return render json: { errors: ["투표 글은 운영자만 올릴 수 있습니다"] }, status: :unprocessable_entity if attrs[:category] == "poll"
         post = current_user.reviews.build(attrs.except(:place_id))
         post.place = Place.find_by(id: attrs[:place_id]) if attrs[:place_id].present?
         unless post.visit?
@@ -110,6 +113,18 @@ module Api
         return not_found unless post
         current_user.review_likes.where(review: post).destroy_all
         render json: { liked: false, likes_count: post.reload.likes_count }
+      end
+
+      def vote
+        post = Review.visible.find_by(id: params[:id], category: "poll")
+        return not_found unless post
+        return render json: { error: "잠시 후 다시 시도해 주세요." }, status: :unprocessable_entity unless voter_key
+        begin
+          vote = post.poll_votes.create(option: params[:option].to_i, voter_key: voter_key, user: current_user)
+          return render json: { errors: vote.errors.full_messages }, status: :unprocessable_entity if vote.errors.any?
+        rescue ActiveRecord::RecordNotUnique
+        end
+        render json: { data: poll_json(post) }
       end
 
       def upload
@@ -201,6 +216,22 @@ module Api
         current_user.review_likes.where(review_id: ids).pluck(:review_id)
       end
 
+      def voter_key
+        return "u#{current_user.id}" if current_user
+        guest = request.headers["X-Voter"].to_s
+        "g#{guest}" if guest.match?(/\A[\w-]{16,64}\z/)
+      end
+
+      def poll_json(r)
+        counts = r.poll_votes.group(:option).count
+        {
+          options: r.poll_options,
+          counts: r.poll_options.each_index.map { |i| counts[i] || 0 },
+          total: counts.values.sum,
+          my_vote: voter_key && r.poll_votes.find_by(voter_key: voter_key)&.option,
+        }
+      end
+
       def post_json(r, liked)
         {
           id: r.id,
@@ -213,6 +244,7 @@ module Api
           likes_count: r.likes_count,
           comments_count: r.comments_count,
           views_count: r.views_count,
+          poll: r.poll? ? poll_json(r) : nil,
           liked: liked.include?(r.id),
           mine: current_user.present? && r.user_id == current_user.id,
           author: { id: r.user_id, nickname: r.display_name, avatar: r.user&.avatar, level: r.user&.level },

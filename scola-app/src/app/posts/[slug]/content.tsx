@@ -10,6 +10,7 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import LazyImage from '@/components/ui/LazyImage';
 import PlaceCardItem from '@/components/place/PlaceCardItem';
+import PollCta from '@/components/community/PollCta';
 import api from '@/lib/api';
 import { shareLink, SITE_URL } from '@/lib/share';
 import type { Post } from '@/types/post';
@@ -193,6 +194,7 @@ export default function PostContent({ post }: { post: Post }) {
         </CtaBtn>
       </ArticleWrap>
 
+      <PollCta />
       <Footer />
     </PageWrap>
   );

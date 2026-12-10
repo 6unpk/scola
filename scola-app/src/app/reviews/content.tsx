@@ -76,7 +76,7 @@ function Board() {
                 <td className="num">{board.meta.total - (board.meta.page - 1) * board.meta.per - i}</td>
                 <Subject className="subject">
                   <SubjectLink href={`/reviews/${p.id}`}>
-                    {p.place && <em>[{p.place.name}]</em>}
+                    {p.category === 'poll' ? <em>[투표]</em> : p.place && <em>[{p.place.name}]</em>}
                     {postTitle(p)}
                   </SubjectLink>
                   {p.comments_count > 0 && <CommentCount>[{p.comments_count}]</CommentCount>}

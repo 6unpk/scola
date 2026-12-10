@@ -33,6 +33,17 @@ class SearchQualityTest < ActionDispatch::IntegrationTest
     assert_equal ["안산탕"], names("안산스타필드")
   end
 
+  test "merged region name finds both Gwangju and Jeonnam" do
+    Place.create!(name: "광산탕", naver_place_id: "q-g", road_address: "광주광역시 광산구 1")
+    Place.create!(name: "여수탕", naver_place_id: "q-y", road_address: "전라남도 여수시 1")
+    assert_equal ["광산탕", "여수탕"], names("전남광주")
+  end
+
+  test "punctuation separates words" do
+    assert_equal ["진접스파"], names("진접스파·없는지점")
+    assert_equal ["다산탕", "진접스파"], names("진접스파, 다산탕")
+  end
+
   test "two regions fall back to either" do
     assert_equal ["동해목욕탕", "태백사우나"], names("동해 태백")
   end

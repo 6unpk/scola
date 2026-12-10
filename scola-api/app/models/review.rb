@@ -1,5 +1,5 @@
 class Review < ApplicationRecord
-  CATEGORY_LABELS = { "visit" => "다녀왔어요", "question" => "질문", "free" => "자유게시판" }.freeze
+  CATEGORY_LABELS = { "visit" => "다녀왔어요", "question" => "질문", "free" => "자유게시판", "poll" => "투표" }.freeze
   CATEGORIES = CATEGORY_LABELS.keys.freeze
   MAX_IMAGES = 4
   BANNED_WORDS = /씨발|시발|ㅅㅂ|병신|ㅂㅅ|좆|개새끼|니애미|느금마|섹스|야동|몰카|자지|보지|창녀|걸레년/
@@ -9,6 +9,7 @@ class Review < ApplicationRecord
   has_many :comments, class_name: "ReviewComment", dependent: :delete_all
   has_many :likes, class_name: "ReviewLike", dependent: :delete_all
   has_many :reports, as: :target, dependent: :delete_all
+  has_many :poll_votes, dependent: :delete_all
 
   scope :visit, -> { where(category: "visit") }
   scope :visible, -> { where(hidden_at: nil) }
@@ -29,6 +30,7 @@ class Review < ApplicationRecord
   validates :rating, presence: true, inclusion: { in: 1..5 }, if: :visit?
   validates :body, presence: true, unless: :visit?
   validates :body, format: { without: BANNED_WORDS, message: '부적절한 표현이 포함되어 있습니다' }, allow_blank: true
+  validates :poll_options, length: { in: 2..4, message: "는 2-4개여야 합니다" }, if: :poll?
   validate :images_allowed
   validate :tags_allowed
   # 회원은 장소당 1개. 게스트(user_id nil)는 uniqueness 미적용.
@@ -45,6 +47,10 @@ class Review < ApplicationRecord
 
   def visit?
     category == "visit"
+  end
+
+  def poll?
+    category == "poll"
   end
 
   def hide!

@@ -41,6 +41,7 @@ Rails.application.routes.draw do
     post   'community/posts/:id/comments', action: :create_comment
     delete 'community/comments/:id', action: :destroy_comment
     put    'community/posts/:id/like', action: :like
+    post   'community/posts/:id/vote', action: :vote
     delete 'community/posts/:id/like', action: :unlike
     post   'community/uploads', action: :upload
     post   'community/agreement', action: :agree

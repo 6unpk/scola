@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_07_000002) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_10_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -195,6 +195,18 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_07_000002) do
     t.index ["user_id"], name: "index_point_events_on_user_id"
   end
 
+  create_table "poll_votes", force: :cascade do |t|
+    t.bigint "review_id", null: false
+    t.bigint "user_id"
+    t.integer "option", null: false
+    t.string "voter_key", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["review_id", "voter_key"], name: "index_poll_votes_on_review_id_and_voter_key", unique: true
+    t.index ["review_id"], name: "index_poll_votes_on_review_id"
+    t.index ["user_id"], name: "index_poll_votes_on_user_id"
+  end
+
   create_table "posts", force: :cascade do |t|
     t.string "title", null: false
     t.string "slug", null: false
@@ -268,6 +280,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_07_000002) do
     t.integer "comments_count", default: 0, null: false
     t.datetime "hidden_at"
     t.integer "views_count", default: 0, null: false
+    t.string "poll_options", default: [], null: false, array: true
     t.index ["category", "id"], name: "index_reviews_on_category_and_id"
     t.index ["place_id"], name: "index_reviews_on_place_id"
     t.index ["user_id"], name: "index_reviews_on_user_id"
@@ -342,6 +355,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_07_000002) do
   add_foreign_key "place_events", "places"
   add_foreign_key "place_suggestions", "places"
   add_foreign_key "point_events", "users"
+  add_foreign_key "poll_votes", "reviews"
+  add_foreign_key "poll_votes", "users", on_delete: :nullify
   add_foreign_key "reports", "users"
   add_foreign_key "review_comments", "reviews"
   add_foreign_key "review_comments", "users"

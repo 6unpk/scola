@@ -10,9 +10,10 @@ import UserAvatar from '@/components/ui/UserAvatar';
 import LevelBadge from '@/components/ui/LevelBadge';
 import Dialog, { DialogBody, DialogHeader, DialogTitle } from '@/components/ui/Dialog';
 import { useAuthStore } from '@/store/authStore';
+import PollBox from '@/components/community/PollBox';
 import {
   REPORT_REASONS, RULES, addComment, agreeToRules, blockUser, deleteComment, deletePost, errorCode, errorMessage,
-  fetchPost, fullDate, postTitle, report, setLike, type PostDetail,
+  fetchPost, fullDate, postTitle, report, setLike, vote, type PostDetail,
 } from '@/lib/community';
 import {
   BoardTitle, Body, Btn, BtnLink, CommentForm, CommentHead, CommentItem, CommentMeta, Content, LoginNotice, Missing,
@@ -41,7 +42,7 @@ export default function PostDetailPage({ id }: { id: number }) {
   const load = useCallback(async () => {
     try {
       const data = await fetchPost(id);
-      if (data.category !== 'visit') setMissing(true);
+      if (data.category !== 'visit' && data.category !== 'poll') setMissing(true);
       else setPost(data);
     } catch {
       setMissing(true);
@@ -107,6 +108,15 @@ export default function PostDetailPage({ id }: { id: number }) {
     }
   };
 
+  const pick = async (option: number) => {
+    try {
+      const poll = await vote(id, option);
+      setPost((p) => p && { ...p, poll });
+    } catch (err) {
+      alert(errorMessage(err));
+    }
+  };
+
   const sendReport = async (reason: string) => {
     if (!reporting) return;
     try {
@@ -165,7 +175,8 @@ export default function PostDetailPage({ id }: { id: number }) {
                   </div>
                 </PlaceBox>
               )}
-              {post.body && <Content>{post.body}</Content>}
+              {post.body && post.category !== 'poll' && <Content>{post.body}</Content>}
+              {post.poll && <PollBox poll={post.poll} onVote={pick} />}
               {post.tags.length > 0 && <Tags>{post.tags.map((t) => <span key={t}>{t}</span>)}</Tags>}
               {post.images.length > 0 && <Photos>{post.images.map((src) => <img key={src} src={src} alt="" loading="lazy" />)}</Photos>}
               <Recommend>
@@ -218,14 +229,14 @@ export default function PostDetailPage({ id }: { id: number }) {
 
             {token ? (
               <CommentForm onSubmit={send}>
-                <textarea value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="댓글을 입력해 주세요" maxLength={500} />
+                <textarea value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={post.poll ? "왜 골랐는지 남겨 주세요" : "댓글을 입력해 주세요"} maxLength={500} />
                 <div>
                   <span>{draft.length}/500</span>
                   <Btn $primary type="submit" disabled={!draft.trim() || sending}>댓글 등록</Btn>
                 </div>
               </CommentForm>
             ) : (
-              <LoginNotice onClick={login}>댓글을 쓰려면 <strong>로그인</strong>해 주세요.</LoginNotice>
+              <LoginNotice onClick={login}>{post.poll ? <>왜 골랐는지 남기려면 <strong>로그인</strong>해 주세요.</> : <>댓글을 쓰려면 <strong>로그인</strong>해 주세요.</>}</LoginNotice>
             )}
           </>
         )}
