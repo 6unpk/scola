@@ -8,6 +8,7 @@ import { Mail, Lock, User, AlertCircle } from 'lucide-react';
 import { useRegister } from '@/hooks/api/useAuth';
 import AuthShell from '@/components/auth/AuthShell';
 import KakaoButton from '@/components/auth/KakaoButton';
+import AppleButton from '@/components/auth/AppleButton';
 
 const Form = styled.form`
   display: flex;
@@ -166,6 +167,7 @@ export default function RegisterPage() {
 
   return (
     <AuthShell title="회원가입" sub="계정을 만들고 스콜라를 시작하세요.">
+          <AppleButton />
           <KakaoButton redirect={'/'} />
 
           <Form onSubmit={handleSubmit}>

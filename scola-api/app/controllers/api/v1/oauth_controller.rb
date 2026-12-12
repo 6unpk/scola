@@ -3,7 +3,7 @@ module Api
     class OauthController < BaseController
       LINK_PURPOSE = :kakao_link
 
-      rate_limit to: 10, within: 10.minutes, only: :kakao_complete, by: -> { request.remote_ip },
+      rate_limit to: 10, within: 10.minutes, only: [:kakao_complete, :apple], by: -> { request.remote_ip },
                  with: -> { render json: { error: "잠시 후 다시 시도해 주세요." }, status: :too_many_requests }
 
       def kakao
@@ -25,6 +25,15 @@ module Api
       rescue KakaoAuth::Error => e
         Rails.logger.error("[kakao login] #{e.message} redirect_uri=#{redirect_uri} secret=#{ENV['KAKAO_CLIENT_SECRET'].present?}")
         render json: { error: "카카오 로그인에 실패했습니다. #{e.message}" }, status: :bad_gateway
+      end
+
+      def apple
+        profile = AppleAuth.profile(params[:identity_token])
+        profile[:nickname] = params[:name].to_s.strip.presence
+        render_login(existing_user(profile, "apple") || create_user(profile, "apple"))
+      rescue AppleAuth::Error => e
+        Rails.logger.error("[apple login] #{e.message}")
+        render json: { error: "Apple 로그인에 실패했습니다." }, status: :unauthorized
       end
 
       def kakao_complete
@@ -63,24 +72,24 @@ module Api
         allowed.include?(uri)
       end
 
-      def existing_user(profile)
-        identity = Identity.find_by(provider: "kakao", uid: profile[:uid])
+      def existing_user(profile, provider = "kakao")
+        identity = Identity.find_by(provider: provider, uid: profile[:uid])
         return identity.user if identity
         return if profile[:email].blank?
 
         user = User.find_by(email: profile[:email].downcase)
-        user&.identities&.create!(provider: "kakao", uid: profile[:uid])
+        user&.identities&.create!(provider: provider, uid: profile[:uid])
         user
       end
 
-      def create_user(profile)
+      def create_user(profile, provider = "kakao")
         User.transaction do
           user = User.create!(
-            email: profile[:email].presence&.downcase || "kakao_#{profile[:uid]}@kakao.scola.kr",
+            email: profile[:email].presence&.downcase || "#{provider}_#{profile[:uid]}@#{provider}.scola.kr",
             password: SecureRandom.hex(24),
             name: profile[:nickname].presence&.first(20) || "스콜라회원",
           )
-          user.identities.create!(provider: "kakao", uid: profile[:uid])
+          user.identities.create!(provider: provider, uid: profile[:uid])
           user
         end
       end

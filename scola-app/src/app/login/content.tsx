@@ -10,6 +10,7 @@ import Checkbox from '@/components/ui/Checkbox';
 import { useIsApp } from '@/lib/useIsApp';
 import AuthShell from '@/components/auth/AuthShell';
 import KakaoButton from '@/components/auth/KakaoButton';
+import AppleButton from '@/components/auth/AppleButton';
 
 const Form = styled.form`
   display: flex;
@@ -124,6 +125,7 @@ function LoginForm() {
 
   return (
     <AuthShell title="로그인" sub="스콜라 계정으로 로그인하세요.">
+          <AppleButton />
           <KakaoButton redirect={redirect} />
 
           <Form onSubmit={handleSubmit}>

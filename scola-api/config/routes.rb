@@ -20,6 +20,7 @@ Rails.application.routes.draw do
 
   post 'api/v1/auth/kakao', to: 'api/v1/oauth#kakao'
   post 'api/v1/auth/kakao/complete', to: 'api/v1/oauth#kakao_complete'
+  post 'api/v1/auth/apple', to: 'api/v1/oauth#apple'
   post 'api/v1/webhooks/kakao/account', to: 'api/v1/kakao_webhooks#account'
   post 'api/v1/password/forgot', to: 'api/v1/passwords#forgot'
   post 'api/v1/password/reset', to: 'api/v1/passwords#reset'
