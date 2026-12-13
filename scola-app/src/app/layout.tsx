@@ -4,6 +4,7 @@ import { Analytics } from '@vercel/analytics/next';
 import Script from 'next/script';
 import StyledRegistry from '@/lib/StyledRegistry';
 import QueryProvider from '@/lib/QueryProvider';
+import AppBanner from '@/components/layout/AppBanner';
 
 const bagelFatOne = Bagel_Fat_One({
   weight: '400',
@@ -67,6 +68,7 @@ export default function RootLayout({
     <html lang="ko" className={`${bagelFatOne.variable} ${ibmPlexSansKR.variable}`}>
       <body>
         <StyledRegistry>
+          <AppBanner />
           <QueryProvider>{children}</QueryProvider>
         </StyledRegistry>
         <Analytics />
