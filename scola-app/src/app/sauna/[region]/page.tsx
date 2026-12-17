@@ -7,6 +7,7 @@ import JsonLd from '@/components/seo/JsonLd';
 import { topPlaceNames, pickOgImage, seoTitle, areaDescription } from '@/lib/regionSeo';
 import regionDescriptions from '@/data/regionDescriptions.json';
 import type { Place } from '@/types/place';
+import { serverFetch } from '@/lib/serverFetch';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://api.scola.kr';
 
@@ -19,7 +20,7 @@ export function generateStaticParams() {
 
 async function fetchRegionPlaces(name: string): Promise<Place[]> {
   try {
-    const res = await fetch(
+    const res = await serverFetch(
       `${API_BASE}/places?region=${encodeURIComponent(name)}&per=60&sort=rating`,
       { next: { revalidate: 86400 } },
     );

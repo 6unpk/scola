@@ -1,3 +1,4 @@
+import { serverFetch } from '@/lib/serverFetch';
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://api.scola.kr';
 
 export const revalidate = 3600;
@@ -41,7 +42,7 @@ type PostItem = { slug: string; title: string; meta_description: string | null; 
 
 async function fetchPosts(): Promise<PostItem[]> {
   try {
-    const res = await fetch(`${API_BASE}/posts?per=100&page=1`, { next: { revalidate: 3600 } });
+    const res = await serverFetch(`${API_BASE}/posts?per=100&page=1`, { next: { revalidate: 3600 } });
     if (!res.ok) return [];
     const data = await res.json();
     return data.data ?? [];

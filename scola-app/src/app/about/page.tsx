@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import AboutPage from './content';
 import JsonLd from '@/components/seo/JsonLd';
 import type { Place } from '@/types/place';
+import { serverFetch } from '@/lib/serverFetch';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://api.scola.kr';
 
@@ -38,7 +39,7 @@ const aboutJsonLd = {
 
 async function fetchPlaceCount(): Promise<number | null> {
   try {
-    const res = await fetch(`${API_BASE}/places?per=1`, { next: { revalidate: 86400 } });
+    const res = await serverFetch(`${API_BASE}/places?per=1`, { next: { revalidate: 86400 } });
     if (!res.ok) return null;
     const data = await res.json();
     return data.meta?.total ?? null;
@@ -49,7 +50,7 @@ async function fetchPlaceCount(): Promise<number | null> {
 
 async function fetchSamplePlace(): Promise<Place | null> {
   try {
-    const res = await fetch(`${API_BASE}/places/1904`, { next: { revalidate: 86400 } });
+    const res = await serverFetch(`${API_BASE}/places/1904`, { next: { revalidate: 86400 } });
     if (!res.ok) return null;
     const data = await res.json();
     return data.data ?? null;

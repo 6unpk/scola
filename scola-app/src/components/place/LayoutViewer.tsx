@@ -93,6 +93,8 @@ const Info = styled.div`
 `;
 
 function waterColor(z: LayoutZone) {
+  if (z.color) return new THREE.Color(z.color);
+  if (z.type === 'pool' && (z.temp == null || z.temp < 30)) return new THREE.Color(z.temp == null ? '#6FB7D6' : '#4A90D9');
   if (z.type === 'cold') return new THREE.Color('#4A90D9');
   if (z.type === 'outdoor') return new THREE.Color('#5FB3A1');
   const t = Math.min(1, Math.max(0, ((z.temp ?? 40) - 36) / 9));
@@ -132,6 +134,7 @@ function buildZone(z: LayoutZone) {
   const meta = ZONE_META[z.type];
   const group = new THREE.Group();
   if (!meta) return group;
+  const color = z.color ?? meta.color;
   if (meta.kind === 'pool') {
     const rim = box(z.w, 0.5, z.h, '#E6DFD1');
     rim.position.y = 0.25;
@@ -139,12 +142,12 @@ function buildZone(z: LayoutZone) {
     water.position.y = 0.48;
     group.add(rim, water);
   } else if (meta.kind === 'room') {
-    const floor = box(z.w, 0.08, z.h, new THREE.Color(meta.color).lerp(new THREE.Color('#ffffff'), 0.35));
+    const floor = box(z.w, 0.08, z.h, new THREE.Color(color).lerp(new THREE.Color('#ffffff'), 0.35));
     floor.position.y = 0.04;
     group.add(floor);
     const wallH = meta.wall ?? 1;
     const t = 0.12;
-    const wallColor = new THREE.Color(meta.color).multiplyScalar(0.85);
+    const wallColor = new THREE.Color(color).multiplyScalar(0.85);
     const door = z.door ?? 's';
     const sides: { side: string; along: 'x' | 'z'; len: number; x: number; z: number }[] = [
       { side: 'n', along: 'x', len: z.w, x: 0, z: -z.h / 2 + t / 2 },
@@ -162,15 +165,19 @@ function buildZone(z: LayoutZone) {
         group.add(wall);
       });
     });
+  } else if (meta.kind === 'area') {
+    const pad = box(z.w, 0.14, z.h, new THREE.Color(color).lerp(new THREE.Color('#ffffff'), 0.2));
+    pad.position.y = 0.07;
+    group.add(pad);
   } else if (z.type === 'stairs') {
     const steps = 5;
     for (let i = 0; i < steps; i++) {
-      const step = box(z.w, 0.2 * (i + 1), z.h / steps, meta.color);
+      const step = box(z.w, 0.2 * (i + 1), z.h / steps, color);
       step.position.set(0, 0.1 * (i + 1), -z.h / 2 + (z.h / steps) * (i + 0.5));
       group.add(step);
     }
   } else {
-    const mat = box(z.w, 0.06, z.h, meta.color);
+    const mat = box(z.w, 0.06, z.h, color);
     mat.position.y = 0.03;
     group.add(mat);
   }

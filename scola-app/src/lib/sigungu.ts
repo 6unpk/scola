@@ -1,6 +1,7 @@
 import { romanize } from 'es-hangul';
 import { regionBySlug } from '@/data/regions';
 import type { Place } from '@/types/place';
+import { serverFetch } from '@/lib/serverFetch';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://api.scola.kr';
 
@@ -49,7 +50,7 @@ export function sigunguSlug(label: string): string {
 
 export async function fetchSubregions(regionName: string): Promise<SubregionRow[]> {
   try {
-    const res = await fetch(
+    const res = await serverFetch(
       `${API_BASE}/places/subregions?region=${encodeURIComponent(regionName)}`,
       { next: { revalidate: 86400 } },
     );

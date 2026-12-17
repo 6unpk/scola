@@ -32,6 +32,15 @@ ActiveAdmin.register Place do
     end
   end
 
+  collection_action :layout_dsl, method: :post do
+    if params.key?(:dsl)
+      layout, errors = LayoutDsl.parse(params[:dsl])
+      render json: { layout: layout, errors: errors }
+    else
+      render json: { dsl: LayoutDsl.dump(PlaceLayout.sanitize(params.require(:layout).to_unsafe_h)) }
+    end
+  end
+
   action_item :layout, only: :show do
     link_to "3D 배치도", layout_admin_place_path(resource)
   end

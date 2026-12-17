@@ -7,6 +7,7 @@ export interface LayoutZone {
   h: number;
   temp?: number;
   door?: 'n' | 's' | 'e' | 'w' | 'none';
+  color?: string;
 }
 
 export interface LayoutFloor {
@@ -21,7 +22,7 @@ export interface PlaceLayout {
   floors: LayoutFloor[];
 }
 
-export const ZONE_META: Record<string, { label: string; color: string; kind: 'pool' | 'room' | 'mark'; wall?: number }> = {
+export const ZONE_META: Record<string, { label: string; color: string; kind: 'pool' | 'room' | 'area' | 'mark'; wall?: number }> = {
   hot: { label: '온탕', color: '#E8734A', kind: 'pool' },
   cold: { label: '냉탕', color: '#4A90D9', kind: 'pool' },
   outdoor: { label: '노천탕', color: '#6BB8A8', kind: 'pool' },
@@ -40,6 +41,10 @@ export const ZONE_META: Record<string, { label: string; color: string; kind: 'po
   shower: { label: '샤워', color: '#BFE3F2', kind: 'room', wall: 0.9 },
   entrance: { label: '입구', color: '#A62121', kind: 'mark' },
   stairs: { label: '계단', color: '#6D6D6D', kind: 'mark' },
+  pool: { label: '탕', color: '#6FB7D6', kind: 'pool' },
+  room: { label: '방', color: '#CFC6B4', kind: 'room', wall: 1 },
+  area: { label: '구역', color: '#E2D3B5', kind: 'area' },
+  mark: { label: '표시', color: '#A62121', kind: 'mark' },
 };
 
 export function hasLayout(layout: PlaceLayout | null | undefined): layout is PlaceLayout {

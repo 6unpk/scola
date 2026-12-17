@@ -6,12 +6,13 @@ import { resolvePlaceLinks } from '@/lib/sigungu';
 import type { Place } from '@/types/place';
 import { categoryLabel } from '@/data/categories';
 import { MIN_INDEX_REVIEWS } from '@/lib/sitemap';
+import { serverFetch } from '@/lib/serverFetch';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://api.scola.kr';
 
 async function fetchPlace(id: string): Promise<Place | null | undefined> {
   try {
-    const res = await fetch(`${API_BASE}/places/${id}`, {
+    const res = await serverFetch(`${API_BASE}/places/${id}`, {
       next: { revalidate: 3600 },
     });
     if (res.status === 404) return undefined;
@@ -80,7 +81,7 @@ type ScolaReview = { body: string | null; rating: number | null; created_at: str
 
 async function fetchReviews(id: string): Promise<ScolaReview[]> {
   try {
-    const res = await fetch(`${API_BASE}/places/${id}/reviews`, { next: { revalidate: 3600 } });
+    const res = await serverFetch(`${API_BASE}/places/${id}/reviews`, { next: { revalidate: 3600 } });
     if (!res.ok) return [];
     const data = await res.json();
     return data.data ?? [];

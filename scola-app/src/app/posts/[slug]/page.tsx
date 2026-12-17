@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import PostContent from './content';
 import JsonLd from '@/components/seo/JsonLd';
 import type { Post } from '@/types/post';
+import { serverFetch } from '@/lib/serverFetch';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://api.scola.kr';
 
@@ -10,7 +11,7 @@ export const revalidate = 60;
 
 async function fetchPost(slug: string): Promise<Post | null> {
   try {
-    const res = await fetch(`${API_BASE}/posts/${encodeURIComponent(slug)}`, { next: { revalidate: 60 } });
+    const res = await serverFetch(`${API_BASE}/posts/${encodeURIComponent(slug)}`, { next: { revalidate: 60 } });
     if (!res.ok) return null;
     const data = await res.json();
     return data.data ?? null;
@@ -25,7 +26,7 @@ export async function generateStaticParams() {
     let page = 1;
     let totalPages = 1;
     while (page <= totalPages) {
-      const res = await fetch(`${API_BASE}/posts?per=50&page=${page}`);
+      const res = await serverFetch(`${API_BASE}/posts?per=50&page=${page}`);
       if (!res.ok) break;
       const data = await res.json();
       (data.data ?? []).forEach((p: { slug: string }) => params.push({ slug: p.slug }));

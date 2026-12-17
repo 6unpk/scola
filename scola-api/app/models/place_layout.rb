@@ -5,7 +5,10 @@ module PlaceLayout
   MAX_FLOORS = 8
   MAX_ZONES = 120
   DOORS = %w[n s e w none].freeze
-  TYPES = %w[hot cold outdoor dry steam kiln salt ice sleep rest food kids gym seshin locker shower entrance stairs].freeze
+  LEGACY_TYPES = %w[hot cold outdoor dry steam kiln salt ice sleep rest food kids gym seshin locker shower entrance stairs].freeze
+  SHAPES = %w[pool room area mark].freeze
+  TYPES = (LEGACY_TYPES + SHAPES).freeze
+  COLOR_RE = /\A#\h{6}\z/
 
   def self.sanitize(raw)
     floors = Array(raw.is_a?(Hash) ? (raw["floors"] || raw[:floors]) : nil).first(MAX_FLOORS).filter_map do |floor|
@@ -34,6 +37,7 @@ module PlaceLayout
     temp = Integer(z["temp"], exception: false)
     out["temp"] = temp.clamp(-10, 120) if temp
     out["door"] = z["door"] if DOORS.include?(z["door"])
+    out["color"] = z["color"].downcase if z["color"].is_a?(String) && z["color"].match?(COLOR_RE)
     out
   end
 end

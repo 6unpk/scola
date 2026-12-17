@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import PartnersPage from './content';
+import { serverFetch } from '@/lib/serverFetch';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://api.scola.kr';
 
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
 
 async function fetchPlaceCount(): Promise<number | null> {
   try {
-    const res = await fetch(`${API_BASE}/places?per=1`, { next: { revalidate: 86400 } });
+    const res = await serverFetch(`${API_BASE}/places?per=1`, { next: { revalidate: 86400 } });
     if (!res.ok) return null;
     const data = await res.json();
     return data.meta?.total ?? null;

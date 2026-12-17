@@ -1,5 +1,6 @@
 import { REGIONS } from '@/data/regions';
 import { fetchSubregions, sigunguSlug, MIN_SUBREGION_PLACES } from '@/lib/sigungu';
+import { serverFetch } from '@/lib/serverFetch';
 
 export const SITE = 'https://scola.kr';
 export const MIN_INDEX_REVIEWS = 10;
@@ -11,7 +12,7 @@ async function fetchPaged<T>(path: string, per: number): Promise<T[]> {
   let totalPages = 1;
   try {
     while (page <= totalPages) {
-      const res = await fetch(`${API_BASE}${path}${path.includes('?') ? '&' : '?'}per=${per}&page=${page}`, { next: { revalidate: 86400 } });
+      const res = await serverFetch(`${API_BASE}${path}${path.includes('?') ? '&' : '?'}per=${per}&page=${page}`, { next: { revalidate: 86400 } });
       if (!res.ok) break;
       const data = await res.json();
       const items: T[] = data.data ?? [];

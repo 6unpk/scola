@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import PostsListContent from './content';
 import JsonLd from '@/components/seo/JsonLd';
 import type { Post, PostsResponse } from '@/types/post';
+import { serverFetch } from '@/lib/serverFetch';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://api.scola.kr';
 
@@ -9,7 +10,7 @@ export const revalidate = 60;
 
 async function fetchFirstPage(): Promise<PostsResponse | null> {
   try {
-    const res = await fetch(`${API_BASE}/posts?per=9&page=1`, { next: { revalidate: 60 } });
+    const res = await serverFetch(`${API_BASE}/posts?per=9&page=1`, { next: { revalidate: 60 } });
     if (!res.ok) return null;
     return await res.json();
   } catch {
