@@ -81,4 +81,16 @@ namespace :specs do
     end
     puts "되돌림 완료"
   end
+
+  desc "블로그 발췌에서 뽑은 방문 정보를 places.blog_notes에 저장 (DRY_RUN=1이면 미리보기)"
+  task :import_blog_notes, [:file] => :environment do |_, args|
+    rows = JSON.parse(File.read(args[:file] || Rails.root.join("../navermap-scraper/blog_notes.json").to_s))
+    places = Place.where(id: rows.map { |r| r["id"] }).index_by(&:id)
+    rows.each do |r|
+      place = places[r["id"]]
+      next puts "없음: #{r['id']} #{r['name']}" unless place
+      puts "#{place.id} #{place.name}: #{r['notes'].keys.join(', ')}"
+      place.update_columns(blog_notes: r["notes"]) unless ENV["DRY_RUN"]
+    end
+  end
 end

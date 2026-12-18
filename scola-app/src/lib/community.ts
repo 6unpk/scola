@@ -71,7 +71,7 @@ export async function fetchPost(id: number) {
   return (await api.get(`/api/v1/community/posts/${id}`, { headers: voterHeader() })).data.data as PostDetail;
 }
 
-function voterHeader() {
+export function voterHeader() {
   let id = localStorage.getItem('scola-voter');
   if (!id) {
     id = crypto.randomUUID();

@@ -16,6 +16,12 @@ module Api
         end
       end
 
+      def voter_key
+        return "u#{current_user.id}" if current_user
+        guest = request.headers["X-Voter"].to_s
+        "g#{guest}" if guest.match?(/\A[\w-]{16,64}\z/)
+      end
+
       private
 
       def decode_jwt_user

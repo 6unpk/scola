@@ -22,6 +22,7 @@ import dynamic from 'next/dynamic';
 import { hasLayout } from '@/lib/layout';
 import api from '@/lib/api';
 import { useAuthStore } from '@/store/authStore';
+import PlaceGlance from '@/components/place/PlaceGlance';
 import type { Place } from '@/types/place';
 import type { PlaceRegionLinks } from '@/lib/sigungu';
 import { CATEGORY_LABEL } from '@/data/categories';
@@ -256,6 +257,11 @@ export default function PlaceDetailClient({ place, regionLinks }: Props) {
 
       <Content>
         <Main>
+          <Card>
+            <SectionTitle>한눈에 보기</SectionTitle>
+            <PlaceGlance place={place} />
+          </Card>
+
           <Card>
             <SectionTitle>기본 정보</SectionTitle>
             <InfoList>

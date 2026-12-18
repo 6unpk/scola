@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_10_000000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_19_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -101,6 +101,19 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_10_000000) do
     t.index ["user_id"], name: "index_lessons_on_user_id"
   end
 
+  create_table "place_checks", force: :cascade do |t|
+    t.bigint "place_id", null: false
+    t.bigint "user_id"
+    t.string "question", null: false
+    t.integer "option", null: false
+    t.string "voter_key", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["place_id", "question", "voter_key"], name: "index_place_checks_on_place_id_and_question_and_voter_key", unique: true
+    t.index ["place_id"], name: "index_place_checks_on_place_id"
+    t.index ["user_id"], name: "index_place_checks_on_user_id"
+  end
+
   create_table "place_events", force: :cascade do |t|
     t.bigint "place_id", null: false
     t.string "event_type", null: false
@@ -176,6 +189,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_10_000000) do
     t.datetime "stats_refreshed_at"
     t.jsonb "layout"
     t.datetime "layout_updated_at"
+    t.jsonb "blog_notes", default: {}, null: false
     t.index ["app_category"], name: "index_places_on_app_category"
     t.index ["latitude", "longitude"], name: "index_places_on_latitude_and_longitude"
     t.index ["naver_place_id"], name: "index_places_on_naver_place_id", unique: true
@@ -352,6 +366,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_10_000000) do
   add_foreign_key "lesson_enrollments", "lessons"
   add_foreign_key "lesson_enrollments", "students"
   add_foreign_key "lessons", "users"
+  add_foreign_key "place_checks", "places"
+  add_foreign_key "place_checks", "users"
   add_foreign_key "place_events", "places"
   add_foreign_key "place_suggestions", "places"
   add_foreign_key "point_events", "users"

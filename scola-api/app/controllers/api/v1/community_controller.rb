@@ -216,12 +216,6 @@ module Api
         current_user.review_likes.where(review_id: ids).pluck(:review_id)
       end
 
-      def voter_key
-        return "u#{current_user.id}" if current_user
-        guest = request.headers["X-Voter"].to_s
-        "g#{guest}" if guest.match?(/\A[\w-]{16,64}\z/)
-      end
-
       def poll_json(r)
         counts = r.poll_votes.group(:option).count
         {

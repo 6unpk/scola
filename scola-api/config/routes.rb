@@ -32,6 +32,8 @@ Rails.application.routes.draw do
   put 'api/v1/me/bookmarks/:place_id', to: 'api/v1/bookmarks#create'
   delete 'api/v1/me/bookmarks/:place_id', to: 'api/v1/bookmarks#destroy'
   get 'places/:id/details', to: 'api/v1/place_details#show'
+  get 'places/:id/checks', to: 'api/v1/place_checks#index'
+  post 'places/:id/checks', to: 'api/v1/place_checks#create'
 
   scope 'api/v1', controller: 'api/v1/community' do
     get    'community/posts', action: :index

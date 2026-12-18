@@ -61,11 +61,11 @@ function SearchContent() {
   const [subOptions, setSubOptions] = useState<{ value: string; region: string; label: string; count: number }[]>([]);
   const [sort, setSort] = useState('recommend');
   const [is24hours, setIs24hours] = useState(searchParams.get('is_24hours') === 'true');
-  const [hasRestaurant, setHasRestaurant] = useState(false);
-  const [hasSleepRoom, setHasSleepRoom] = useState(false);
-  const [hasMassage, setHasMassage] = useState(false);
-  const [hasGym, setHasGym] = useState(false);
-  const [kidsFacility, setKidsFacility] = useState(false);
+  const [hasRestaurant, setHasRestaurant] = useState(searchParams.get('has_restaurant') === 'true');
+  const [hasSleepRoom, setHasSleepRoom] = useState(searchParams.get('has_sleep_room') === 'true');
+  const [hasMassage, setHasMassage] = useState(searchParams.get('has_massage') === 'true');
+  const [hasGym, setHasGym] = useState(searchParams.get('has_gym') === 'true');
+  const [kidsFacility, setKidsFacility] = useState(searchParams.get('kids_facility') === 'true');
   const [page, setPage] = useState(1);
 
   const [places, setPlaces] = useState<Place[]>([]);
