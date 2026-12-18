@@ -9,6 +9,7 @@ import MagazineSection from '@/components/home/MagazineSection';
 import PromoBannerSection from '@/components/home/PromoBannerSection';
 import GuideBannerSection from '@/components/home/GuideBannerSection';
 import ReviewsSection from '@/components/home/ReviewsSection';
+import type { Post } from '@/types/post';
 
 const Page = styled.div`
   min-height: 100vh;
@@ -17,13 +18,13 @@ const Page = styled.div`
   flex-direction: column;
 `;
 
-export default function HomePage() {
+export default function HomePage({ posts }: { posts?: Post[] }) {
   return (
     <Page>
       <Navbar />
       <HeroSection />
       <CuratedPlacesSection />
-      <MagazineSection />
+      <MagazineSection initialPosts={posts} />
       <PromoBannerSection />
       <GuideBannerSection />
       <ReviewsSection />

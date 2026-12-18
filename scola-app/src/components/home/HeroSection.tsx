@@ -105,7 +105,7 @@ export default function HeroSection() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1], delay: 0.12 }}
         >
-          <HeroTitle>사우나 & 찜질방<br />지금 바로 찾기</HeroTitle>
+          <HeroTitle>사우나 & 찜질방{' '}<br />지금 바로 찾기</HeroTitle>
           <HeroSubtitle>내 주변 사우나, 찜질방, 스파를 한 곳에서 탐색하세요</HeroSubtitle>
         </motion.div>
 

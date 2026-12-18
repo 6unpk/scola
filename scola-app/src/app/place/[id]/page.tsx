@@ -32,16 +32,17 @@ export async function generateMetadata(
   if (place === undefined) notFound();
 
   if (!place) {
-    return { title: '장소를 찾을 수 없습니다' };
+    return { title: '장소를 찾을 수 없습니다', robots: { index: false, follow: true } };
   }
 
   const addr = place.road_address ?? place.address ?? '';
   const links = await resolvePlaceLinks(addr);
   const sigungu = addr.split(/\s+/)[1];
   const area = [links?.region.name, sigungu && /[시군구]$/.test(sigungu) ? sigungu : null].filter(Boolean).join(' ');
-  const mainCategory = place.app_category?.[0] ? categoryLabel(place.app_category[0]) : '';
+  const appCategories = (place.app_category ?? []).filter(Boolean);
+  const mainCategory = appCategories[0] ? categoryLabel(appCategories[0]) : '';
   const title = [place.name, [area, mainCategory].filter(Boolean).join(' ')].filter(Boolean).join(' - ');
-  const categories = (place.app_category ?? [])
+  const categories = appCategories
     .map((c: string) => categoryLabel(c))
     .join(', ');
   const description = [

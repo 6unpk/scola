@@ -4,6 +4,7 @@ import PostContent from './content';
 import JsonLd from '@/components/seo/JsonLd';
 import type { Post } from '@/types/post';
 import { serverFetch } from '@/lib/serverFetch';
+import { fetchPostLinks, loadSubregions, areaLinks, neighborPosts } from '@/lib/postLinks';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://api.scola.kr';
 
@@ -118,12 +119,13 @@ export default async function PostDetailPage(
   const { slug } = await params;
   const post = await fetchPost(slug);
   if (!post) notFound();
+  const [allPosts, subs] = await Promise.all([fetchPostLinks(), loadSubregions()]);
 
   return (
     <>
       <JsonLd data={buildArticleJsonLd(post, slug)} />
       <JsonLd data={buildBreadcrumbJsonLd(post, slug)} />
-      <PostContent post={post} />
+      <PostContent post={post} related={neighborPosts(allPosts, slug)} areas={/\]\((https:\/\/scola\.kr)?\/sauna\//.test(post.body ?? '') ? [] : areaLinks(post.title, subs)} />
     </>
   );
 }

@@ -91,8 +91,8 @@ const SubLink = styled(Link)`
 // ─── Component ──────────────────────────────────────────────────────────────────
 
 export default function RegionContent(
-  { region, places, subLinks }:
-  { region: RegionInfo; places: Place[]; subLinks?: { href: string; label: string; count: number }[] },
+  { region, places, subLinks, posts }:
+  { region: RegionInfo; places: Place[]; subLinks?: { href: string; label: string; count: number }[]; posts?: { slug: string; title: string }[] },
 ) {
   const count = places.length;
   const heroImg = places.find((p) => p.thumbnail)?.thumbnail ?? null;
@@ -191,6 +191,17 @@ export default function RegionContent(
               </CardLink>
             ))}
           </Grid>
+        )}
+
+        {posts && posts.length > 0 && (
+          <>
+            <SubTitle style={{ marginTop: 36 }}>{region.name} 매거진</SubTitle>
+            <SubLinks aria-label="매거진">
+              {posts.map((p) => (
+                <SubLink key={p.slug} href={`/posts/${p.slug}`}>{p.title}</SubLink>
+              ))}
+            </SubLinks>
+          </>
         )}
       </Body>
 

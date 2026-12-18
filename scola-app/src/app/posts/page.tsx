@@ -8,9 +8,9 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://api.scola.kr';
 
 export const revalidate = 60;
 
-async function fetchFirstPage(): Promise<PostsResponse | null> {
+async function fetchPage(page: number): Promise<PostsResponse | null> {
   try {
-    const res = await serverFetch(`${API_BASE}/posts?per=9&page=1`, { next: { revalidate: 60 } });
+    const res = await serverFetch(`${API_BASE}/posts?per=9&page=${page}`, { next: { revalidate: 60 } });
     if (!res.ok) return null;
     return await res.json();
   } catch {
@@ -22,11 +22,10 @@ const title = '스콜라 매거진 - 사우나, 찜질방 이야기';
 const description =
   '사우나 문화, 건강 & 웰빙, 여행과 지역 이야기를 담은 스콜라 매거진. 사우나, 찜질방, 온천을 제대로 즐기는 법을 읽어보세요.';
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   title,
   description,
   keywords: ['사우나 매거진', '찜질방 이야기', '사우나 문화', '사우나 건강', '온천 여행'],
-  alternates: { canonical: 'https://scola.kr/posts' },
   openGraph: {
     siteName: '스콜라',
     title: `${title} | 스콜라`,
@@ -38,8 +37,23 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image', title: `${title} | 스콜라`, description, images: ['https://scola.kr/og-image.png'] },
 };
 
-export default async function Page() {
-  const first = await fetchFirstPage();
+type Props = { searchParams: Promise<{ page?: string }> };
+
+async function pageOf(searchParams: Props['searchParams']): Promise<number> {
+  return Math.max(1, parseInt((await searchParams).page ?? '1', 10) || 1);
+}
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const page = await pageOf(searchParams);
+  return {
+    ...baseMetadata,
+    alternates: { canonical: page > 1 ? `https://scola.kr/posts?page=${page}` : 'https://scola.kr/posts' },
+  };
+}
+
+export default async function Page({ searchParams }: Props) {
+  const page = await pageOf(searchParams);
+  const first = await fetchPage(page);
   const posts: Post[] = first?.data ?? [];
   const itemList = {
     '@context': 'https://schema.org',
@@ -57,6 +71,8 @@ export default async function Page() {
     <>
       {posts.length > 0 && <JsonLd data={itemList} />}
       <PostsListContent
+        key={page}
+        initialPage={page}
         initialPosts={first ? posts : undefined}
         initialMeta={first ? { total: first.meta.total, total_pages: first.meta.total_pages } : undefined}
       />

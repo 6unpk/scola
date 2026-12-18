@@ -1,13 +1,14 @@
-import { SITE, postSlugs, urlset } from '@/lib/sitemap';
+import { SITE, urlset } from '@/lib/sitemap';
+import { fetchPostLinks } from '@/lib/postLinks';
 
 export const revalidate = 86400;
 
 export async function GET() {
-  const slugs = await postSlugs();
+  const posts = await fetchPostLinks();
   return urlset([
     SITE,
     `${SITE}/posts`,
-    ...slugs.map((s) => `${SITE}/posts/${s}`),
+    ...posts.map((p) => ({ loc: `${SITE}/posts/${p.slug}`, lastmod: p.updated_at })),
     `${SITE}/guide`,
     `${SITE}/guide/finland`,
     `${SITE}/guide/japan`,

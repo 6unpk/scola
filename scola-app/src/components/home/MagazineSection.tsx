@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import styled from 'styled-components';
 import { ChevronRight } from 'lucide-react';
 import { Section, SectionInner, SectionHeader, SectionTitle, SectionMore } from '@/components/home/SectionLayout';
@@ -27,7 +28,9 @@ const Row = styled.div`
   &::-webkit-scrollbar { display: none; }
 `;
 
-const Card = styled.article`
+const Card = styled(Link)`
+  text-decoration: none;
+  color: inherit;
   flex: 0 0 280px;
   scroll-snap-align: start;
   display: flex;
@@ -89,17 +92,18 @@ const Skeleton = styled.div`
   ${cardBase}
 `;
 
-export default function MagazineSection() {
+export default function MagazineSection({ initialPosts }: { initialPosts?: Post[] }) {
   const router = useRouter();
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [posts, setPosts] = useState<Post[]>(initialPosts ?? []);
+  const [loading, setLoading] = useState(!initialPosts);
 
   useEffect(() => {
+    if (initialPosts) return;
     api.get<PostsResponse>('/posts', { params: { per: 8, page: 1 } })
       .then((res) => setPosts(res.data.data))
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, []);
+  }, [initialPosts]);
 
   if (!loading && posts.length === 0) return null;
 
@@ -116,7 +120,7 @@ export default function MagazineSection() {
           {loading
             ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} />)
             : posts.map((post) => (
-                <Card key={post.id} onClick={() => router.push(`/posts/${post.slug}`)}>
+                <Card key={post.id} href={`/posts/${post.slug}`}>
                   <Thumb>{post.thumbnail && <img src={post.thumbnail} alt={post.title} loading="lazy" />}</Thumb>
                   <Body>
                     <Cat $hidden={!post.category}>{post.category ? CATEGORY_LABELS[post.category] ?? post.category : '-'}</Cat>

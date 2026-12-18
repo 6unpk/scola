@@ -8,6 +8,7 @@ import { topPlaceNames, pickOgImage, seoTitle, areaDescription } from '@/lib/reg
 import regionDescriptions from '@/data/regionDescriptions.json';
 import type { Place } from '@/types/place';
 import { serverFetch } from '@/lib/serverFetch';
+import { postsForArea } from '@/lib/postLinks';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://api.scola.kr';
 
@@ -68,6 +69,7 @@ export default async function RegionPage(
   if (!info) notFound();
 
   const places = await fetchRegionPlaces(info.name);
+  const posts = await postsForArea(`/sauna/${region}`);
 
   const subs = await fetchSubregions(info.name);
   const subLinks = subs
@@ -101,7 +103,7 @@ export default async function RegionPage(
     <>
       <JsonLd data={itemListJsonLd} />
       <JsonLd data={breadcrumbJsonLd} />
-      <RegionContent region={info} places={places} subLinks={subLinks} />
+      <RegionContent region={info} places={places} subLinks={subLinks} posts={posts} />
     </>
   );
 }

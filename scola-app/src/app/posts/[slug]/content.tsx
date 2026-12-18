@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import styled from 'styled-components';
 import { ArrowLeft, Calendar, User, Eye, Heart, MapPin, Share2 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
@@ -14,6 +15,7 @@ import PollCta from '@/components/community/PollCta';
 import api from '@/lib/api';
 import { shareLink, SITE_URL } from '@/lib/share';
 import type { Post } from '@/types/post';
+import type { PostLink, AreaLink } from '@/lib/postLinks';
 import type { Place, PlacesResponse } from '@/types/place';
 import { format } from 'date-fns';
 import { ko } from 'date-fns/locale';
@@ -74,6 +76,13 @@ const LikeBtn = styled.button<{ $liked: boolean }>`
 const RecoSection = styled.section`margin-top:40px;`;
 const RecoTitle = styled.h2`font-size:18px;font-weight:900;color:${({ theme }) => theme.colors.dark};margin-bottom:16px;`;
 const RecoGrid = styled.div`display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;@media (max-width:760px){grid-template-columns:minmax(0,1fr);}`;
+const MoreList = styled.div`display:flex;flex-direction:column;gap:8px;`;
+const MoreLink = styled(Link)`
+  display:flex;justify-content:space-between;gap:12px;padding:14px 16px;text-decoration:none;
+  background:${({ theme }) => theme.colors.white};border:1px solid ${({ theme }) => theme.colors.gray200};border-radius:${({ theme }) => theme.radius.lg};
+  font-size:15px;font-weight:700;color:${({ theme }) => theme.colors.dark};
+  &:hover{border-color:${({ theme }) => theme.colors.primary};color:${({ theme }) => theme.colors.primary};}
+`;
 const CtaBtn = styled.button`
   width:100%;margin-top:20px;display:flex;align-items:center;justify-content:center;gap:8px;padding:16px;
   background:${({ theme }) => theme.colors.primary};color:#fff;border:none;border-radius:${({ theme }) => theme.radius.lg};
@@ -86,7 +95,9 @@ const CAT_LABELS: Record<string, string> = {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export default function PostContent({ post }: { post: Post }) {
+export default function PostContent(
+  { post, related = [], areas = [] }: { post: Post; related?: PostLink[]; areas?: AreaLink[] },
+) {
   const router = useRouter();
   useEffect(() => { api.post(`/posts/${post.slug}/view`).catch(() => {}); }, [post.slug]);
   const formatDate = (d: string | null) => (d ? format(new Date(d), 'yyyy년 M월 d일', { locale: ko }) : '');
@@ -178,6 +189,28 @@ export default function PostContent({ post }: { post: Post }) {
             {copied ? '링크 복사됨' : '공유하기'}
           </LikeBtn>
         </LikeRow>
+
+        {areas.length > 0 && (
+          <RecoSection>
+            <RecoTitle>이 지역 더 보기</RecoTitle>
+            <MoreList>
+              {areas.map((a) => (
+                <MoreLink key={a.href} href={a.href}><span>{a.label} 사우나, 찜질방</span><span>›</span></MoreLink>
+              ))}
+            </MoreList>
+          </RecoSection>
+        )}
+
+        {related.length > 0 && (
+          <RecoSection>
+            <RecoTitle>매거진 다른 글</RecoTitle>
+            <MoreList>
+              {related.map((p) => (
+                <MoreLink key={p.slug} href={`/posts/${p.slug}`}><span>{p.title}</span><span>›</span></MoreLink>
+              ))}
+            </MoreList>
+          </RecoSection>
+        )}
 
         {reco.length > 0 && (
           <RecoSection>

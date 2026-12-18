@@ -8,6 +8,7 @@ import { topPlaceNames, pickOgImage, seoTitle, areaDescription } from '@/lib/reg
 import regionDescriptions from '@/data/regionDescriptions.json';
 import type { Place } from '@/types/place';
 import { serverFetch } from '@/lib/serverFetch';
+import { postsForArea } from '@/lib/postLinks';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://api.scola.kr';
 
@@ -113,7 +114,7 @@ export default async function SigunguPage(
     <>
       <JsonLd data={itemListJsonLd} />
       <JsonLd data={breadcrumbJsonLd} />
-      <RegionContent region={regionInfo} places={places} />
+      <RegionContent region={regionInfo} places={places} posts={await postsForArea(`/sauna/${region}/${sigungu}`)} />
     </>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import styled from 'styled-components';
 import { Calendar, User, ChevronRight } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
@@ -29,8 +30,8 @@ const Tab = styled.button<{ $active: boolean }>`
   &:hover{border-color:${({ theme }) => theme.colors.primary};color:${({ theme, $active }) => ($active ? 'white' : theme.colors.primary)};}
 `;
 const Grid = styled.div`display:grid;grid-template-columns:repeat(3,1fr);gap:28px;@media (max-width:900px){grid-template-columns:repeat(2,1fr);}@media (max-width:580px){grid-template-columns:1fr;}`;
-const Card = styled.article`
-  display:flex;flex-direction:column;
+const Card = styled(Link)`
+  display:flex;flex-direction:column;text-decoration:none;color:inherit;
   ${cardBase}
   ${cardHover}
 `;
@@ -50,6 +51,7 @@ const SkeletonBody = styled.div`padding:20px;display:flex;flex-direction:column;
 const SkeletonLine = styled.div<{ $w?: string }>`height:14px;border-radius:4px;width:${({ $w }) => $w ?? '100%'};background:linear-gradient(90deg,#f0f0f0 25%,#e0e0e0 50%,#f0f0f0 75%);background-size:200% 100%;animation:shimmer 1.4s infinite;`;
 const Pagination = styled.div`display:flex;gap:6px;justify-content:center;margin-top:48px;`;
 const PageBtn = styled.button<{ $active?: boolean }>`
+  display:inline-flex;align-items:center;justify-content:center;text-decoration:none;
   width:36px;height:36px;border-radius:${({ theme }) => theme.radius.md};font-size:13px;font-weight:600;cursor:pointer;
   border:1.5px solid ${({ theme, $active }) => ($active ? theme.colors.primary : theme.colors.gray200)};
   background:${({ theme, $active }) => ($active ? theme.colors.primary : 'white')};
@@ -69,11 +71,11 @@ const CATEGORIES = [
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function PostsListContent(
-  { initialPosts, initialMeta }: { initialPosts?: Post[]; initialMeta?: { total: number; total_pages: number } },
+  { initialPosts, initialMeta, initialPage = 1 }: { initialPosts?: Post[]; initialMeta?: { total: number; total_pages: number }; initialPage?: number },
 ) {
   const router = useRouter();
   const [category, setCategory] = useState('');
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(initialPage);
   const [posts, setPosts] = useState<Post[]>(initialPosts ?? []);
   const [meta, setMeta] = useState(initialMeta ?? { total: 0, total_pages: 1 });
   const [loading, setLoading] = useState(!initialPosts);
@@ -98,7 +100,8 @@ export default function PostsListContent(
     if (skipFirstFetch.current) { skipFirstFetch.current = false; return; }
     fetch();
   }, [fetch]);
-  useEffect(() => { setPage(1); }, [category]);
+  const pageHref = (n: number) => (n === 1 ? '/posts' : `/posts?page=${n}`);
+  const goPage = (n: number) => (category ? setPage(n) : router.push(pageHref(n)));
 
   const formatDate = (d: string | null) => (d ? format(new Date(d), 'yyyy. M. d.', { locale: ko }) : '');
   const catLabel = (v: string | null) => CATEGORIES.find((c) => c.value === (v ?? ''))?.label ?? v ?? '';
@@ -115,7 +118,7 @@ export default function PostsListContent(
       <Inner>
         <CategoryTabs>
           {CATEGORIES.map((c) => (
-            <Tab key={c.value} $active={category === c.value} onClick={() => setCategory(c.value)}>
+            <Tab key={c.value} $active={category === c.value} onClick={() => { setCategory(c.value); setPage(1); }}>
               {c.label}
             </Tab>
           ))}
@@ -138,7 +141,7 @@ export default function PostsListContent(
             <EmptyState style={{ gridColumn: '1/-1' }}>아직 게시글이 없습니다.</EmptyState>
           ) : (
             posts.map((post) => (
-              <Card key={post.id} onClick={() => router.push(`/posts/${post.slug}`)}>
+              <Card key={post.id} href={`/posts/${post.slug}`}>
                 <CardThumb>
                   {post.thumbnail ? (
                     <LazyImage src={post.thumbnail} alt={post.title} />
@@ -163,12 +166,14 @@ export default function PostsListContent(
 
         {meta.total_pages > 1 && (
           <Pagination>
-            <PageBtn onClick={() => setPage((p) => p - 1)} disabled={page === 1}>‹</PageBtn>
+            <PageBtn onClick={() => goPage(page - 1)} disabled={page === 1}>‹</PageBtn>
             {Array.from({ length: Math.min(meta.total_pages, 10) }, (_, i) => {
               const n = Math.max(1, Math.min(page - 4, meta.total_pages - 9)) + i;
-              return <PageBtn key={n} $active={n === page} onClick={() => setPage(n)}>{n}</PageBtn>;
+              return category
+                ? <PageBtn key={n} $active={n === page} onClick={() => setPage(n)}>{n}</PageBtn>
+                : <PageBtn key={n} as={Link} href={pageHref(n)} $active={n === page}>{n}</PageBtn>;
             })}
-            <PageBtn onClick={() => setPage((p) => p + 1)} disabled={page === meta.total_pages}>›</PageBtn>
+            <PageBtn onClick={() => goPage(page + 1)} disabled={page === meta.total_pages}>›</PageBtn>
           </Pagination>
         )}
       </Inner>

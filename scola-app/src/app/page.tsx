@@ -1,6 +1,20 @@
 import type { Metadata } from 'next';
 import HomePage from './home-content';
 import JsonLd from '@/components/seo/JsonLd';
+import { serverFetch } from '@/lib/serverFetch';
+import type { Post } from '@/types/post';
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://api.scola.kr';
+
+async function fetchPosts(): Promise<Post[] | undefined> {
+  try {
+    const res = await serverFetch(`${API_BASE}/posts?per=8&page=1`, { next: { revalidate: 60 } });
+    if (!res.ok) return undefined;
+    return (await res.json()).data;
+  } catch {
+    return undefined;
+  }
+}
 
 export const metadata: Metadata = {
   title: '스콜라 - 사우나 찜질방 정보 후기',
@@ -49,12 +63,13 @@ const organizationJsonLd = {
   sameAs: ['https://www.instagram.com/scolakr'],
 };
 
-export default function Page() {
+export default async function Page() {
+  const posts = await fetchPosts();
   return (
     <>
       <JsonLd data={websiteJsonLd} />
       <JsonLd data={organizationJsonLd} />
-      <HomePage />
+      <HomePage posts={posts} />
     </>
   );
 }
