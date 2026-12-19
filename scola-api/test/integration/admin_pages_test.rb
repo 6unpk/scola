@@ -14,6 +14,7 @@ class AdminPagesTest < ActionDispatch::IntegrationTest
     Place.create!(name: "온전한탕", naver_place_id: "p-2", description: "충분히 길게 적은 장소 설명입니다", thumbnail: "https://img.scola.kr/a.jpg", phone: "02")
     PlaceEvent.create!(place: @place, event_type: "call")
     PlaceEvent.create!(place: @place, event_type: "share")
+    AppEvent.create!(kind: "banner_click", path: "/place/1")
     Review.create!(place: @place, rating: 5, author_name: "손님", body: "좋아요")
     @member = User.create!(email: "m@example.com", password: "password123", name: "회원")
     @free = Review.create!(category: "free", body: "자유글", user: @member)

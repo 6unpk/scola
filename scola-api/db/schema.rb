@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_19_000001) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_19_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -26,6 +26,13 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_19_000001) do
     t.index ["author_type", "author_id"], name: "index_active_admin_comments_on_author"
     t.index ["namespace"], name: "index_active_admin_comments_on_namespace"
     t.index ["resource_type", "resource_id"], name: "index_active_admin_comments_on_resource"
+  end
+
+  create_table "app_events", force: :cascade do |t|
+    t.string "kind", null: false
+    t.string "path"
+    t.datetime "created_at", null: false
+    t.index ["kind", "created_at"], name: "index_app_events_on_kind_and_created_at"
   end
 
   create_table "attendances", force: :cascade do |t|

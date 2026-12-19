@@ -14,6 +14,10 @@ export interface Place {
   layout?: import('@/lib/layout').PlaceLayout | null;
   has_layout?: boolean;
   has_details?: boolean;
+  tips_preview?: string[];
+  tips_count?: number;
+  tips?: Record<string, string[]>;
+  tips_posts?: number | null;
   longitude: number | null;
   latitude: number | null;
   business_hours: string | null;

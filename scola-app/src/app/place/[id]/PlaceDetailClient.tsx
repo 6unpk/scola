@@ -8,7 +8,9 @@ import {
   RiCarLine, RiGroupLine, RiTempHotLine, RiStarFill,
   RiCoinLine, RiCheckLine, RiCloseLine, RiSubtractLine,
   RiDropLine, RiFireLine, RiSnowflakeLine, RiEyeLine, RiPencilLine,
+  RiShareLine,
 } from '@remixicon/react';
+import { sharePlace } from '@/lib/share';
 import Link from 'next/link';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -23,6 +25,7 @@ import { hasLayout } from '@/lib/layout';
 import api from '@/lib/api';
 import { useAuthStore } from '@/store/authStore';
 import PlaceGlance from '@/components/place/PlaceGlance';
+import PlaceTips from '@/components/place/PlaceTips';
 import type { Place } from '@/types/place';
 import type { PlaceRegionLinks } from '@/lib/sigungu';
 import { CATEGORY_LABEL } from '@/data/categories';
@@ -111,7 +114,11 @@ const ReviewStat = styled.div`display:flex;gap:20px;`;
 const ReviewNum = styled.div`display:flex;flex-direction:column;gap:2px;span:first-child{font-size:26px;font-weight:800;color:${({theme})=>theme.colors.dark};}span:last-child{font-size:11px;color:${({theme})=>theme.colors.gray400};font-weight:600;text-transform:uppercase;letter-spacing:0.3px;}`;
 const NaverBtn = styled.a`display:inline-flex;align-items:center;gap:5px;padding:7px 14px;background:#03C75A;border:1.5px solid #03C75A;border-radius:${({theme})=>theme.radius.full};color:white;font-size:12px;font-weight:700;text-decoration:none;transition:opacity 0.15s;&:hover{opacity:0.88;}`;
 const ReviewCtaBtn = styled.button`width:100%;display:flex;align-items:center;justify-content:center;gap:6px;padding:11px;margin-bottom:10px;background:${({theme})=>theme.colors.primary};color:#fff;border:none;border-radius:${({theme})=>theme.radius.md};font-size:14px;font-weight:800;cursor:pointer;&:hover{opacity:0.9;}`;
-const NudgeBar = styled.div`position:fixed;left:0;right:0;bottom:0;z-index:400;display:flex;align-items:center;justify-content:center;gap:14px;padding:12px 44px;background:${({theme})=>theme.colors.dark};color:#fff;box-shadow:0 -4px 16px rgba(0,0,0,0.22);`;
+const NudgeBar = styled.div`@media(max-width:${({theme})=>theme.breakpoints.md}){display:none;}position:fixed;left:0;right:0;bottom:0;z-index:400;display:flex;align-items:center;justify-content:center;gap:14px;padding:12px 44px;background:${({theme})=>theme.colors.dark};color:#fff;box-shadow:0 -4px 16px rgba(0,0,0,0.22);`;
+const ActionBar = styled.div`display:none;@media(max-width:${({theme})=>theme.breakpoints.md}){display:flex;}position:fixed;left:0;right:0;bottom:0;z-index:400;align-items:center;gap:4px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:${({theme})=>theme.colors.white};border-top:1px solid ${({theme})=>theme.colors.gray200};`;
+const ActionItem = styled.a`display:flex;flex-direction:column;align-items:center;gap:2px;min-width:52px;padding:4px 0;background:none;border:none;color:${({theme})=>theme.colors.gray700};font-size:11px;font-weight:600;text-decoration:none;cursor:pointer;`;
+const ActionMain = styled.button`flex:1;margin-left:6px;padding:12px;background:${({theme})=>theme.colors.primary};color:#fff;border:none;border-radius:${({theme})=>theme.radius.md};font-size:14px;font-weight:800;cursor:pointer;`;
+const ActionSpace = styled.div`display:none;@media(max-width:${({theme})=>theme.breakpoints.md}){display:block;height:calc(64px + env(safe-area-inset-bottom));}`;
 const NudgeText = styled.span`font-size:14px;font-weight:600;@media (max-width:480px){font-size:12.5px;}`;
 const NudgeBtn = styled.button`flex-shrink:0;padding:8px 16px;background:${({theme})=>theme.colors.primary};color:#fff;border:none;border-radius:${({theme})=>theme.radius.full};font-size:13px;font-weight:800;cursor:pointer;`;
 const NudgeClose = styled.button`position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:rgba(255,255,255,0.55);cursor:pointer;line-height:1;`;
@@ -261,6 +268,13 @@ export default function PlaceDetailClient({ place, regionLinks }: Props) {
             <SectionTitle>한눈에 보기</SectionTitle>
             <PlaceGlance place={place} />
           </Card>
+
+          {!!place.tips_preview?.length && (
+            <Card>
+              <SectionTitle>가기 전에 알아둘 것</SectionTitle>
+              <PlaceTips preview={place.tips_preview} count={place.tips_count ?? 0} tips={token ? details?.tips : undefined} posts={details?.tips_posts} loginHref={`/login?redirect=/place/${place.id}`} />
+            </Card>
+          )}
 
           <Card>
             <SectionTitle>기본 정보</SectionTitle>
@@ -584,9 +598,17 @@ export default function PlaceDetailClient({ place, regionLinks }: Props) {
         </NudgeBar>
       )}
 
+      <ActionBar>
+        {place.phone && <ActionItem href={`tel:${place.phone}`} onClick={() => track('call')}><RiPhoneLine size={20} />전화</ActionItem>}
+        <ActionItem href={`https://map.naver.com/p/entry/place/${place.naver_place_id}`} target="_blank" rel="noopener noreferrer" onClick={() => track('naver_map')}><RiMapPin2Line size={20} />길찾기</ActionItem>
+        <ActionItem as="button" type="button" onClick={() => sharePlace(place.id, place.name)}><RiShareLine size={20} />공유</ActionItem>
+        <ActionMain onClick={scrollToReviews}>후기 쓰기</ActionMain>
+      </ActionBar>
+
       <SuggestionModal place={full} open={suggestOpen} onClose={() => setSuggestOpen(false)} />
 
       <Footer />
+      <ActionSpace />
     </PageWrap>
   );
 }

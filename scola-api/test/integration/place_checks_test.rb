@@ -35,6 +35,25 @@ class PlaceChecksTest < ActionDispatch::IntegrationTest
     assert_equal 1, PlaceCheck.count
   end
 
+  test "visit tips show a preview to everyone and the full list to members" do
+    @place.update_columns(blog_notes: { "relevant_posts" => 9, "bring_or_pay" => ["드라이기 200원 동전", "양말 필수", "수건 유료"], "crowding" => { "notes" => ["주말 오후 붐빔"] }, "other_useful" => ["대상 불명 메모"] })
+    get "/places/#{@place.id}"
+    data = response.parsed_body["data"]
+    assert_equal ["드라이기 200원 동전", "양말 필수"], data["tips_preview"]
+    assert_equal 4, data["tips_count"]
+    assert_not data.key?("blog_notes")
+
+    get "/places/#{@place.id}/details"
+    assert_response :unauthorized
+
+    user = User.create!(email: "tips@example.com", password: "password123", name: "회원")
+    token = Warden::JWTAuth::UserEncoder.new.call(user, :user, nil).first
+    get "/places/#{@place.id}/details", headers: { "Authorization" => "Bearer #{token}" }
+    data = response.parsed_body["data"]
+    assert_equal({ "bring" => ["드라이기 200원 동전", "양말 필수", "수건 유료"], "crowding" => ["주말 오후 붐빔"] }, data["tips"])
+    assert_equal 9, data["tips_posts"]
+  end
+
   test "rejects unknown question, bad option and missing voter" do
     post "/places/#{@place.id}/checks", params: { question: "nope", option: 0 }, headers: GUEST
     assert_response :unprocessable_entity

@@ -4,10 +4,14 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import styled from 'styled-components';
 import { X } from 'lucide-react';
+import api from '@/lib/api';
 
 const APP_URL = 'https://apps.apple.com/kr/app/id6845689761';
 const DISMISS_KEY = 'scola-app-banner-closed';
 const HIDE_FOR = 7 * 24 * 60 * 60 * 1000;
+const INSTALL_KEY = 'scola-app-install-sent';
+
+const track = (kind: string, path?: string) => api.post('/app_events', { kind, path }).catch(() => {});
 
 const Bar = styled.div`
   display: flex;
@@ -55,6 +59,10 @@ export default function AppBanner() {
   useEffect(() => {
     const ua = navigator.userAgent;
     const closedAt = Number(localStorage.getItem(DISMISS_KEY) || 0);
+    if (/ScolaApp/.test(ua) && !localStorage.getItem(INSTALL_KEY)) {
+      localStorage.setItem(INSTALL_KEY, '1');
+      track('app_install');
+    }
     setShow(/iPhone|iPod/.test(ua) && !/ScolaApp/.test(ua) && Date.now() - closedAt > HIDE_FOR);
   }, []);
 
@@ -73,7 +81,7 @@ export default function AppBanner() {
         <strong>스콜라 앱</strong>
         <span>내 주변 사우나, 앱에서 더 빠르게</span>
       </Text>
-      <Get href={APP_URL} target="_blank" rel="noopener">받기</Get>
+      <Get href={APP_URL} target="_blank" rel="noopener" onClick={() => track('banner_click', pathname)}>받기</Get>
     </Bar>
   );
 }

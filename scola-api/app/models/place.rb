@@ -25,8 +25,20 @@ class Place < ApplicationRecord
   def as_json(options = {})
     json = super({ except: MEMBER_FIELDS + %w[layout blog_notes] }.merge(options || {}))
     json["has_layout"] = layout.to_h.fetch("floors", []).any? { |f| f["zones"].present? } if has_attribute?(:layout)
+    if has_attribute?(:blog_notes) && (tips = visit_tips.values.flatten).any?
+      json["tips_preview"] = tips.first(2)
+      json["tips_count"] = tips.size
+    end
     json["has_details"] = bath_types.present? || special_rooms.present? || [sauna_temp, hot_bath_temp, cold_bath_temp].any?(&:present?) if (MEMBER_FIELDS - %w[sauna_type room_count amenities]).all? { |f| has_attribute?(f) }
     json
+  end
+
+  TIP_NOISE = /스니펫|검색|집계|불명|잘림|불확실|확인 필요|제외/
+
+  def visit_tips
+    { "bring" => blog_notes["bring_or_pay"], "crowding" => blog_notes.dig("crowding", "notes"),
+      "prices" => blog_notes["prices"], "etc" => blog_notes["other_useful"] }
+      .transform_values { |v| Array(v).grep_v(TIP_NOISE).first(8) }.reject { |_, v| v.empty? }
   end
 
   def self.ransackable_attributes(auth_object = nil)

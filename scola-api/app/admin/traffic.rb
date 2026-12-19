@@ -6,6 +6,19 @@ ActiveAdmin.register_page "Traffic" do
     text_node admin_period_links(days)
     para "Search Console 수치는 집계 지연으로 #{SearchConsole::DATA_LAG_DAYS}일 전까지의 데이터입니다."
 
+    panel "앱 설치 유입" do
+      events = AppEvent.where(created_at: AdminMetrics.current(days))
+      before = AppEvent.where(created_at: AdminMetrics.previous(days)).group(:kind).count
+      now = events.group(:kind).count
+      labels = { "banner_click" => "웹 배너 받기 클릭", "app_install" => "앱 첫 실행" }
+      text_node admin_kpis(labels.map { |kind, label| [label, number_with_delimiter(now.fetch(kind, 0)), AdminMetrics.delta(now.fetch(kind, 0), before.fetch(kind, 0))] })
+      text_node line_chart(labels.map { |kind, label| { name: label, data: AdminMetrics.by_day(AppEvent.where(kind: kind), days) } }, height: "220px")
+      table_for events.where(kind: "banner_click").group(:path).count.sort_by { |_, count| -count }.first(15) do
+        column("배너를 누른 페이지") { |path, _| path || "알 수 없음" }
+        column("클릭") { |_, count| number_with_delimiter(count) }
+      end
+    end
+
     columns do
       column do
         panel "유입원별 세션" do
