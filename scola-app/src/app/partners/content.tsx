@@ -1,16 +1,16 @@
 'use client';
 
+import { useState } from 'react';
 import styled from 'styled-components';
-import { RiArrowRightLine, RiMapPin2Line, RiStore2Line, RiBookOpenLine } from '@remixicon/react';
+import { RiMapPin2Line, RiStore2Line, RiBookOpenLine } from '@remixicon/react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import api from '@/lib/api';
 import {
   PageWrap, SectionInner, Hero, HeroTitle, HeroDesc, HeroStats, HeroStat, HeroStatNum, HeroStatLabel,
   IntroSection, IntroGrid, IntroLeft, IntroTitle, IntroDesc, IntroRight, IntroBullet,
-  BulletIcon, BulletText, BulletTitle, BulletDesc, CtaBtn,
+  BulletIcon, BulletText, BulletTitle, BulletDesc,
 } from '../guide/styles';
-
-const APPLY_URL = '/b2b-event';
 
 const Wrap = styled(PageWrap)`
   word-break: keep-all;
@@ -73,6 +73,48 @@ const MailLink = styled.a`
   &:hover { color: white; }
 `;
 
+const Form = styled.form`
+  max-width: 440px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+  input, textarea {
+    width: 100%;
+    padding: 13px 14px;
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: ${({ theme }) => theme.radius.md};
+    background: rgba(255,255,255,0.06);
+    color: white;
+    font-size: 16px;
+    font-family: inherit;
+    &::placeholder { color: rgba(255,255,255,0.4); }
+    &:focus { outline: none; border-color: white; }
+  }
+  textarea { min-height: 110px; resize: vertical; }
+`;
+
+const Submit = styled.button`
+  margin-top: 6px;
+  padding: 15px;
+  border: none;
+  border-radius: ${({ theme }) => theme.radius.md};
+  background: ${({ theme }) => theme.colors.primary};
+  color: white;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  &:disabled { opacity: 0.6; cursor: default; }
+`;
+
+const FormMsg = styled.p<{ $error?: boolean }>`
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: center;
+  color: ${({ $error }) => ($error ? '#FF8A80' : 'white')};
+`;
+
 const EXPOSURES = [
   { icon: RiMapPin2Line, title: '지도와 지역별 목록', desc: '내 주변이나 가려는 동네에서 사우나를 찾는 손님에게 보입니다.' },
   { icon: RiStore2Line, title: '장소 상세 페이지', desc: '요금, 영업시간, 시설, 리뷰 요약을 보고 전화나 길찾기로 바로 이어집니다.' },
@@ -86,6 +128,22 @@ const STEPS = [
 ];
 
 export default function PartnersPage({ placeCount }: { placeCount: number | null }) {
+  const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
+  const [error, setError] = useState('');
+
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setState('sending');
+    setError('');
+    try {
+      await api.post('/partner_inquiries', Object.fromEntries(new FormData(e.currentTarget)));
+      setState('done');
+    } catch (err) {
+      setError((err as { response?: { data?: { error?: string } } }).response?.data?.error || '전송하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      setState('idle');
+    }
+  };
+
   return (
     <Wrap>
       <Navbar />
@@ -154,8 +212,21 @@ export default function PartnersPage({ placeCount }: { placeCount: number | null
 
       <CtaSection>
         <CtaTitle>우리 업체를 <em>스콜라</em>에 알려 주세요</CtaTitle>
-        <CtaSub>광고, 마케팅 신청은 구글 폼으로 받고 있습니다.</CtaSub>
-        <CtaBtn href={APPLY_URL}>광고 신청하기 <RiArrowRightLine size={18} /></CtaBtn>
+        <CtaSub>업체명과 연락처를 남겨 주시면 확인하고 연락드립니다.</CtaSub>
+        {state === 'done' ? (
+          <FormMsg>문의가 접수됐습니다. 남겨 주신 연락처로 곧 연락드리겠습니다.</FormMsg>
+        ) : (
+          <Form id="apply" onSubmit={submit}>
+            <input name="company" placeholder="업체명" aria-label="업체명" required maxLength={60} />
+            <input name="contact_name" placeholder="담당자 이름" aria-label="담당자 이름" maxLength={30} />
+            <input name="phone" type="tel" placeholder="전화번호" aria-label="전화번호" maxLength={30} />
+            <input name="email" type="email" placeholder="이메일" aria-label="이메일" maxLength={100} />
+            <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ display: 'none' }} />
+            <textarea name="message" placeholder="문의 내용" aria-label="문의 내용" maxLength={2000} />
+            {error && <FormMsg $error>{error}</FormMsg>}
+            <Submit type="submit" disabled={state === 'sending'}>{state === 'sending' ? '보내는 중' : '문의 보내기'}</Submit>
+          </Form>
+        )}
         <div>
           <MailLink href="mailto:aonmedia@aonmedia.net">이메일 문의 aonmedia@aonmedia.net</MailLink>
         </div>

@@ -21,6 +21,7 @@ module PartnerMail
   ].freeze
 
   OUTRO = ["전화 상담 혹은 기타 궁금한 사항 문의를 원하시면 아래 번호로 연락 주시면 감사하겠습니다.", "긴 글 읽어 주셔서 감사합니다."].freeze
+  LOGO_URL = "https://scola.kr/brand/logo.png".freeze
   SIGNATURE = ["박준우 드림", "스콜라 (scola.kr)", "전화 01082347803", "이메일 pkjoho95@gmail.com"].freeze
 
   module_function
@@ -53,11 +54,11 @@ module PartnerMail
     end.join
     <<~HTML.delete("\n")
       <table cellpadding="0" cellspacing="0" border="0" width="600" style="width:600px;max-width:100%;border:1px solid #E8E8E8;border-radius:10px;font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#FFFFFF;">
-      <tr><td style="padding:22px 28px;background:#0D0D0D;border-radius:10px 10px 0 0;"><span style="font-size:22px;font-weight:bold;color:#FFFFFF;letter-spacing:1px;">SCOLA</span><span style="font-size:13px;color:#BDBDBD;"> &nbsp;사우나, 찜질방 정보 서비스</span></td></tr>
+      <tr><td align="center" style="padding:26px 28px 22px;background:#0D0D0D;border-radius:10px 10px 0 0;border-bottom:4px solid #A62121;"><a href="https://scola.kr" style="text-decoration:none;"><img src="#{LOGO_URL}" width="200" height="56" alt="스콜라 SCOLA" style="display:block;border:0;width:200px;height:56px;"></a></td></tr>
       <tr><td style="padding:26px 28px 0;"><p style="margin:0 0 14px;font-size:18px;font-weight:bold;color:#0D0D0D;">#{ERB::Util.h(name)} 대표님께</p>#{INTRO.map { |l| %(<p style="#{para}">#{fill.call(l)}</p>) }.join}</td></tr>
       #{sections}
       <tr><td style="padding:22px 28px 0;">#{OUTRO.map { |l| %(<p style="#{para}margin-bottom:12px;">#{ERB::Util.h(l)}</p>) }.join}</td></tr>
-      <tr><td style="padding:16px 28px 26px;"><table cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td style="padding:14px 16px;background:#F7F7F7;border-left:3px solid #A62121;">#{SIGNATURE.each_with_index.map { |l, i| %(<p style="margin:0;font-size:14px;line-height:1.7;color:#333333;#{'font-weight:bold;' if i.zero?}">#{ERB::Util.h(l)}</p>) }.join}</td></tr></table></td></tr>
+      <tr><td style="padding:16px 28px 26px;"><table cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td width="132" valign="middle" style="padding:16px 0 16px 16px;background:#F7F7F7;border-left:3px solid #A62121;"><img src="#{LOGO_URL}" width="116" height="33" alt="스콜라" style="display:block;border:0;width:116px;height:33px;"></td><td valign="middle" style="padding:14px 16px;background:#F7F7F7;">#{SIGNATURE.each_with_index.map { |l, i| %(<p style="margin:0;font-size:14px;line-height:1.7;color:#333333;#{'font-weight:bold;' if i.zero?}">#{ERB::Util.h(l)}</p>) }.join}</td></tr></table></td></tr>
       </table>
     HTML
   end

@@ -21,8 +21,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: '/b2b-event',
-        destination:
-          'https://docs.google.com/forms/d/e/1FAIpQLSfA-ydR-P4GT_SwW9hQ7GbcCFkvKOo-747PIfWQv4zkX_73aQ/viewform?usp=publish-editor',
+        destination: '/partners#apply',
         permanent: false,
       },
     ];

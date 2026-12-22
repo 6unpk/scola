@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_22_000000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_22_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -129,6 +129,19 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_22_000000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["user_id"], name: "index_lessons_on_user_id"
+  end
+
+  create_table "partner_inquiries", force: :cascade do |t|
+    t.string "company", null: false
+    t.string "contact_name"
+    t.string "phone"
+    t.string "email"
+    t.text "message"
+    t.string "status", default: "new", null: false
+    t.text "note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["status", "created_at"], name: "index_partner_inquiries_on_status_and_created_at"
   end
 
   create_table "place_checks", force: :cascade do |t|

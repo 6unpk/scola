@@ -5,7 +5,7 @@ class AdminPagesTest < ActionDispatch::IntegrationTest
   self.fixture_table_names = []
 
   PAGES = %w[/admin /admin/traffic /admin/site_search /admin/statistics /admin/data_quality?check=short_description
-             /admin/data_quality /admin/reviews /admin/review_comments /admin/reports /admin/users /admin/places /admin/posts /admin/place_suggestions /admin/events /admin/events/new /admin/partner_mail].freeze
+             /admin/data_quality /admin/reviews /admin/review_comments /admin/reports /admin/users /admin/places /admin/posts /admin/place_suggestions /admin/events /admin/events/new /admin/partner_mail /admin/partner_inquiries /admin/partner_inquiries?scope=all].freeze
 
   setup do
     @admin = User.create!(email: "admin@example.com", password: "password123", name: "a", admin: true)
@@ -15,6 +15,7 @@ class AdminPagesTest < ActionDispatch::IntegrationTest
     PlaceEvent.create!(place: @place, event_type: "call")
     PlaceEvent.create!(place: @place, event_type: "share")
     AppEvent.create!(kind: "banner_click", path: "/place/1")
+    @inquiry = PartnerInquiry.create!(company: "문의탕", phone: "010-0000-0000", message: "문의")
     @event = Event.create!(round: 1, title: "후기 이벤트", starts_at: 1.day.ago, ends_at: 1.day.from_now, published: true)
     @event.prizes.create!(place: @place)
     Review.create!(place: @place, rating: 5, author_name: "손님", body: "좋아요")
@@ -85,6 +86,15 @@ class AdminPagesTest < ActionDispatch::IntegrationTest
     assert_equal 6, PartnerMail.text("가나탕").scan(/^\d\. /).size
     assert_includes PartnerMail.text("가나탕"), "가나탕을 참여 업장으로 모시고자 합니다."
     assert_includes PartnerMail.html("참숯가마"), "참숯가마를 참여 업장으로"
+  end
+
+  test "partner inquiry can be opened and marked as contacted" do
+    get "/admin/partner_inquiries/#{@inquiry.id}"
+    assert_includes response.body, "문의탕"
+    get "/admin/partner_inquiries/#{@inquiry.id}/edit"
+    assert_response :success
+    patch "/admin/partner_inquiries/#{@inquiry.id}", params: { partner_inquiry: { status: "contacted", note: "전화함" } }
+    assert_equal %w[contacted 전화함], @inquiry.reload.values_at(:status, :note)
   end
 
   test "every page renders with google data" do
