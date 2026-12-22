@@ -5,6 +5,7 @@ import Script from 'next/script';
 import StyledRegistry from '@/lib/StyledRegistry';
 import QueryProvider from '@/lib/QueryProvider';
 import AppBanner from '@/components/layout/AppBanner';
+import { EventFab } from '@/components/layout/EventPromo';
 
 const bagelFatOne = Bagel_Fat_One({
   weight: '400',
@@ -70,6 +71,7 @@ export default function RootLayout({
         <StyledRegistry>
           <AppBanner />
           <QueryProvider>{children}</QueryProvider>
+          <EventFab />
         </StyledRegistry>
         <Analytics />
         <Script src="https://www.googletagmanager.com/gtag/js?id=G-358590L5PJ" strategy="afterInteractive" />

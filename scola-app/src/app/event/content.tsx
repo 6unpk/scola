@@ -51,7 +51,6 @@ const Tabs = styled.nav`animation:${rise} 0.5s 0.4s both;display:flex;justify-co
   a:first-child{box-shadow:inset 0 -3px 0 ${BANANA};}`;
 
 const Intro = styled.section`position:relative;background:#fff;padding:64px 0;text-align:center;overflow:hidden;`;
-const Ghost = styled.div`position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:68px;line-height:1;font-weight:900;letter-spacing:2px;color:${SAND};opacity:0.7;pointer-events:none;`;
 const IntroText = styled.p`position:relative;font-size:16px;font-weight:800;line-height:2.1;letter-spacing:1.5px;`;
 const Flow = styled.section`background:#fff;padding:8px 0 64px;text-align:center;`;
 const FlowLine = styled.hr`border:none;border-top:1px solid ${SAND};margin:0 0 48px;`;
@@ -169,7 +168,6 @@ export default function EventPage() {
       </Hero>
 
       <Intro>
-        <Ghost><span>SCOLA</span><span>EVENT</span></Ghost>
         <Inner>
           <IntroText>
             다녀온 사우나, 찜질방 후기를 쓰면<br />
@@ -251,9 +249,8 @@ export default function EventPage() {
             <li>같은 장소의 후기는 한 번만 쓸 수 있고, 후기 점수는 하루 3건까지 쌓여요.</li>
             <li>점수가 같으면 그 점수에 먼저 도달한 분이 앞 순위예요.</li>
             <li>다녀오지 않고 쓴 후기, 베껴 쓴 후기, 신고로 숨겨진 후기는 점수에서 빠져요.</li>
-            <li>당첨되신 분께는 가입하신 연락처로 알려 드려요. 7일 안에 답이 없으면 다음 순위로 넘어가요.</li>
+            <li>당첨되신 분께는 가입하신 연락처로 알려 드려요. 2일 안에 답이 없으면 다음 순위로 넘어가요.</li>
             <li>받은 이용권으로 다녀와서 쓰는 후기에는 이용권을 제공받았다는 점을 적어 주세요.</li>
-            <li>탕, 탈의실, 사우나 안에서 찍은 사진은 올릴 수 없어요.</li>
           </Rules>
         </Inner>
       </Board>

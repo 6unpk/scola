@@ -4,6 +4,7 @@ import styled from 'styled-components';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import HeroSection from '@/components/home/HeroSection';
+import { EventStrip } from '@/components/layout/EventPromo';
 import SituationSection from '@/components/home/SituationSection';
 import CuratedPlacesSection from '@/components/home/CuratedPlacesSection';
 import MagazineSection from '@/components/home/MagazineSection';
@@ -24,6 +25,7 @@ export default function HomePage({ posts }: { posts?: Post[] }) {
     <Page>
       <Navbar />
       <HeroSection />
+      <EventStrip />
       <SituationSection />
       <CuratedPlacesSection />
       <MagazineSection initialPosts={posts} />
