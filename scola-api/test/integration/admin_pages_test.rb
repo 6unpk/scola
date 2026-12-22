@@ -75,6 +75,18 @@ class AdminPagesTest < ActionDispatch::IntegrationTest
     assert_equal 15, created.starts_at.utc.hour
   end
 
+  test "prize venue added on the event edit form shows on the public event" do
+    @event.update!(published: true)
+    patch "/admin/events/#{@event.id}", params: { event: { title: @event.title, prizes_attributes: { "1766400000000" => { place_id: @place.id, label: "입장권 1장" } } } }
+    assert_redirected_to "/admin/events/#{@event.id}"
+    get "/api/v1/event"
+    assert_includes response.parsed_body["data"]["prizes"].map { |prize| prize["place_id"] }, @place.id
+    before = @event.prizes.count
+    patch "/admin/events/#{@event.id}", params: { event: { prizes_attributes: { "1766400000001" => { place_id: 999_999_999, label: "입장권 1장" } } } }
+    assert_equal before, @event.prizes.count
+    assert_includes response.body, "해당하는 장소가 없습니다"
+  end
+
   test "partner mail fills the venue name from text or a place id and escapes it" do
     get "/admin/partner_mail", params: { name: @place.id }
     assert_includes response.body, "테스트탕 대표님께"

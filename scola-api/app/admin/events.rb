@@ -51,7 +51,7 @@ ActiveAdmin.register Event do
   end
 
   form do |f|
-    f.semantic_errors
+    f.semantic_errors(*f.object.errors.attribute_names)
     f.inputs "이벤트" do
       f.input :round, label: "회차"
       f.input :title, label: "제목"
