@@ -5,7 +5,7 @@ class AdminPagesTest < ActionDispatch::IntegrationTest
   self.fixture_table_names = []
 
   PAGES = %w[/admin /admin/traffic /admin/site_search /admin/statistics /admin/data_quality?check=short_description
-             /admin/data_quality /admin/reviews /admin/review_comments /admin/reports /admin/users /admin/places /admin/posts /admin/place_suggestions].freeze
+             /admin/data_quality /admin/reviews /admin/review_comments /admin/reports /admin/users /admin/places /admin/posts /admin/place_suggestions /admin/events /admin/events/new].freeze
 
   setup do
     @admin = User.create!(email: "admin@example.com", password: "password123", name: "a", admin: true)
@@ -15,6 +15,8 @@ class AdminPagesTest < ActionDispatch::IntegrationTest
     PlaceEvent.create!(place: @place, event_type: "call")
     PlaceEvent.create!(place: @place, event_type: "share")
     AppEvent.create!(kind: "banner_click", path: "/place/1")
+    @event = Event.create!(round: 1, title: "후기 이벤트", starts_at: 1.day.ago, ends_at: 1.day.from_now, published: true)
+    @event.prizes.create!(place: @place)
     Review.create!(place: @place, rating: 5, author_name: "손님", body: "좋아요")
     @member = User.create!(email: "m@example.com", password: "password123", name: "회원")
     @free = Review.create!(category: "free", body: "자유글", user: @member)
@@ -55,6 +57,21 @@ class AdminPagesTest < ActionDispatch::IntegrationTest
     get "/admin/places/#{@place.id}"
     assert_response :success
     assert_includes response.body, "리뷰 분석"
+  end
+
+  test "event admin shows ranking with emails and saves prizes" do
+    PointEvent.create!(user: @member, kind: "visit_post", points: 30, source: @free)
+    get "/admin/events/#{@event.id}"
+    assert_response :success
+    assert_includes response.body, "m@example.com"
+    assert_includes response.body, "테스트탕"
+    get "/admin/events/#{@event.id}/edit"
+    assert_response :success
+    post "/admin/events", params: { event: { round: 2, title: "2회차", starts_at: "2027-02-01 00:00", ends_at: "2027-02-28 23:59", winners: 3,
+                                             prizes_attributes: { "0" => { place_id: @place.id, label: "입장권 2장" } } } }
+    created = Event.find_by(round: 2)
+    assert_equal ["입장권 2장"], created.prizes.pluck(:label)
+    assert_equal 15, created.starts_at.utc.hour
   end
 
   test "every page renders with google data" do

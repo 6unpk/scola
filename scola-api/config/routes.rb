@@ -36,6 +36,8 @@ Rails.application.routes.draw do
   post 'places/:id/checks', to: 'api/v1/place_checks#create'
 
   post 'app_events', to: 'api/v1/app_events#create'
+  get 'api/v1/event', to: 'api/v1/events#show'
+
   scope 'api/v1', controller: 'api/v1/community' do
     get    'community/posts', action: :index
     post   'community/posts', action: :create

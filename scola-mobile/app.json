@@ -10,6 +10,7 @@
       "supportsTablet": false,
       "bundleIdentifier": "kr.scola.app",
       "usesAppleSignIn": true,
+      "googleServicesFile": "./GoogleService-Info.plist",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSLocationWhenInUseUsageDescription": "내 주변 사우나, 찜질방을 지도에서 보여주기 위해 위치를 사용합니다."
@@ -51,6 +52,7 @@
       ],
       "expo-secure-store",
       "expo-apple-authentication",
+      "./plugins/withFirebaseAnalytics",
       [
         "expo-image-picker",
         {

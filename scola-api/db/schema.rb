@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_19_000002) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_22_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -66,6 +66,29 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_19_000002) do
     t.index ["place_id"], name: "index_bookmarks_on_place_id"
     t.index ["user_id", "place_id"], name: "index_bookmarks_on_user_id_and_place_id", unique: true
     t.index ["user_id"], name: "index_bookmarks_on_user_id"
+  end
+
+  create_table "event_prizes", force: :cascade do |t|
+    t.bigint "event_id", null: false
+    t.bigint "place_id", null: false
+    t.string "label", default: "입장권 1장", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["event_id"], name: "index_event_prizes_on_event_id"
+    t.index ["place_id"], name: "index_event_prizes_on_place_id"
+  end
+
+  create_table "events", force: :cascade do |t|
+    t.integer "round", null: false
+    t.string "title", null: false
+    t.datetime "starts_at", null: false
+    t.datetime "ends_at", null: false
+    t.integer "winners", default: 5, null: false
+    t.boolean "published", default: false, null: false
+    t.text "prize_note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["round"], name: "index_events_on_round", unique: true
   end
 
   create_table "identities", force: :cascade do |t|
@@ -369,6 +392,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_19_000002) do
   add_foreign_key "blocks", "users", column: "blocked_user_id"
   add_foreign_key "bookmarks", "places"
   add_foreign_key "bookmarks", "users"
+  add_foreign_key "event_prizes", "events"
+  add_foreign_key "event_prizes", "places"
   add_foreign_key "identities", "users"
   add_foreign_key "lesson_enrollments", "lessons"
   add_foreign_key "lesson_enrollments", "students"
