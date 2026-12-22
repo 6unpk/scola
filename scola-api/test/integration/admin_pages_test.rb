@@ -5,7 +5,7 @@ class AdminPagesTest < ActionDispatch::IntegrationTest
   self.fixture_table_names = []
 
   PAGES = %w[/admin /admin/traffic /admin/site_search /admin/statistics /admin/data_quality?check=short_description
-             /admin/data_quality /admin/reviews /admin/review_comments /admin/reports /admin/users /admin/places /admin/posts /admin/place_suggestions /admin/events /admin/events/new].freeze
+             /admin/data_quality /admin/reviews /admin/review_comments /admin/reports /admin/users /admin/places /admin/posts /admin/place_suggestions /admin/events /admin/events/new /admin/partner_mail].freeze
 
   setup do
     @admin = User.create!(email: "admin@example.com", password: "password123", name: "a", admin: true)
@@ -72,6 +72,19 @@ class AdminPagesTest < ActionDispatch::IntegrationTest
     created = Event.find_by(round: 2)
     assert_equal ["입장권 2장"], created.prizes.pluck(:label)
     assert_equal 15, created.starts_at.utc.hour
+  end
+
+  test "partner mail fills the venue name from text or a place id and escapes it" do
+    get "/admin/partner_mail", params: { name: @place.id }
+    assert_includes response.body, "테스트탕 대표님께"
+    assert_includes response.body, "[스콜라] 테스트탕 후기 이벤트 제휴 제안드립니다"
+    get "/admin/partner_mail", params: { name: "테스트" }
+    assert_includes response.body, "테스트탕 (서울 중구)"
+    get "/admin/partner_mail", params: { name: "<b>탕</b>" }
+    assert_not_includes response.body, "<b>탕</b> 대표님께"
+    assert_equal 6, PartnerMail.text("가나탕").scan(/^\d\. /).size
+    assert_includes PartnerMail.text("가나탕"), "가나탕을 참여 업장으로 모시고자 합니다."
+    assert_includes PartnerMail.html("참숯가마"), "참숯가마를 참여 업장으로"
   end
 
   test "every page renders with google data" do
