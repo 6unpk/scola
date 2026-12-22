@@ -39,12 +39,11 @@ const Shout = styled.p`position:absolute;top:0;left:20px;z-index:1;padding:9px 1
   em{font-style:normal;color:${({ theme }) => theme.colors.primary};}
   &::after{content:'';position:absolute;left:44px;bottom:-9px;width:14px;height:14px;background:#fff;border-right:2px solid ${INK};border-bottom:2px solid ${INK};transform:rotate(45deg);}`;
 const Prop = styled.img<{ $t: number; $x: string; $w: number; $r: number }>`position:absolute;top:${({ $t }) => $t}px;${({ $x }) => $x};width:${({ $w }) => $w}px;height:auto;--r:${({ $r }) => $r}deg;transform:rotate(var(--r));animation:${drift} ${({ $w }) => 3 + ($w % 5) * 0.5}s ${({ $t }) => ($t % 7) * -0.4}s ease-in-out infinite;pointer-events:none;`;
-const RoundNo = styled.p`animation:${rise} 0.5s 0.1s both;margin-top:10px;font-size:15px;font-weight:800;`;
-const Title = styled.h1`animation:${rise} 0.5s 0.2s both;margin-top:4px;font-size:40px;line-height:1.25;font-weight:900;letter-spacing:-1px;`;
+const Title = styled.h1`animation:${rise} 0.5s 0.2s both;margin-top:22px;font-size:clamp(28px, 8.4vw, 38px);line-height:1.25;font-weight:900;letter-spacing:-1px;`;
 const DateRow = styled.div`animation:${rise} 0.5s 0.3s both;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px;`;
 const State = styled.span<{ $on: boolean }>`flex-shrink:0;padding:6px 12px;border:2px solid ${INK};border-radius:999px;font-size:13px;font-weight:800;background:${({ $on }) => ($on ? INK : 'transparent')};color:${({ $on }) => ($on ? CREAM : INK)};`;
 const Dates = styled.div`font-weight:900;font-size:24px;line-height:1;letter-spacing:-0.5px;`;
-const Circle = styled.a`position:absolute;right:10px;top:196px;width:88px;height:88px;border-radius:50%;background:${BANANA};color:${INK};display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transform:rotate(6deg);animation:${pulse} 2.4s ease-in-out infinite;
+const Circle = styled.a`position:absolute;right:10px;top:156px;width:88px;height:88px;border-radius:50%;background:${BANANA};color:${INK};display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transform:rotate(6deg);animation:${pulse} 2.4s ease-in-out infinite;
   small{font-size:11px;font-weight:800;}
   strong{font-size:16px;font-weight:900;line-height:1.25;}`;
 const Tabs = styled.nav`animation:${rise} 0.5s 0.4s both;display:flex;justify-content:center;gap:22px;margin-top:22px;padding:14px 20px;border:2px solid ${INK};border-radius:10px;background:#fff;overflow-x:auto;white-space:nowrap;font-size:15px;font-weight:800;
@@ -145,10 +144,9 @@ export default function EventPage() {
           <Mascot src="/brand/shark/bath.png" alt="" />
           <Prop src="/brand/steam.png" alt="" $t={6} $x="right:22px" $w={62} $r={8} />
           <Prop src="/brand/milk.png" alt="" $t={128} $x="left:26px" $w={34} $r={-12} />
-          <Prop src="/brand/towel.png" alt="" $t={232} $x="left:14px" $w={58} $r={-8} />
-          <Prop src="/brand/sikhye.png" alt="" $t={288} $x="right:26px" $w={48} $r={10} />
+          <Prop src="/brand/towel.png" alt="" $t={212} $x="left:14px" $w={58} $r={-8} />
+          <Prop src="/brand/sikhye.png" alt="" $t={92} $x="right:34px" $w={40} $r={10} />
           <Shout>상위 <em>{data.winners}</em>명에게 이용권!</Shout>
-          <RoundNo>제{data.round}회</RoundNo>
           <Title>{data.title}</Title>
           <DateRow>
             <State $on={state === '진행중'}>{state}</State>
@@ -194,7 +192,7 @@ export default function EventPage() {
 
       <Board>
         <Inner>
-          <BoardTitle>제{data.round}회 {data.title}</BoardTitle>
+          <BoardTitle>{data.title}</BoardTitle>
           <BoardSub>기간: {from.year}.{from.day} - {to.year}.{to.day}</BoardSub>
 
           <SectionHead id="prizes">이용권을 주는 곳</SectionHead>
