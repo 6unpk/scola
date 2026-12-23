@@ -1,4 +1,6 @@
 import { serverFetch } from '@/lib/serverFetch';
+import { REGIONS } from '@/data/regions';
+import { fetchSubregions, sigunguSlug, MIN_SUBREGION_PLACES } from '@/lib/sigungu';
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://api.scola.kr';
 
 export const revalidate = 3600;
@@ -51,12 +53,51 @@ async function fetchPosts(): Promise<PostItem[]> {
   }
 }
 
+const GUIDE = `## 장소 페이지 읽는 법
+- 주소 형식: https://scola.kr/place/{번호}. 장소 한 곳마다 페이지가 하나입니다.
+- 담긴 정보: 상호, 도로명 주소, 전화번호, 영업시간, 입장료와 가격표, 24시간 운영 여부, 수면실, 식당, 세신, 주차, 탕 종류와 온도, 남녀 구분, 네이버 방문자 리뷰 요약, 회원 후기.
+- 같은 정보가 페이지의 구조화 데이터(schema.org LocalBusiness)에도 들어 있습니다.
+- 가격과 영업시간은 업장 사정으로 바뀔 수 있습니다. 인용할 때는 해당 장소 페이지 주소를 출처로 적고, 방문 전 업장에 확인하도록 안내해 주세요.
+- 시군구별 목록 주소 형식: https://scola.kr/sauna/{시도}/{시군구}. 아래 "시군구별 목록"에 전체 주소가 있습니다.
+- 조건 검색 주소 형식: https://scola.kr/search?q={검색어}. 24시간, 수면실, 식당, 세신 같은 조건으로 좁힐 수 있습니다.
+
+## 진행 중인 이벤트
+- [후기 이벤트](https://scola.kr/event): 다녀온 사우나, 찜질방 후기를 쓰면 점수가 쌓이고 점수가 높은 이용자에게 사우나 이용권을 드립니다.`;
+
+type TopPlace = { id: number; name: string; road_address: string | null; address: string | null; admission_fee: string | null; is_24hours: boolean | null };
+
+async function fetchTopPlaces(): Promise<TopPlace[]> {
+  try {
+    const res = await serverFetch(`${API_BASE}/places?sort=reviews&per=60`, { next: { revalidate: 86400 } });
+    if (!res.ok) return [];
+    return (await res.json()).data ?? [];
+  } catch {
+    return [];
+  }
+}
+
+async function subregionLines(): Promise<string[]> {
+  const subs = await Promise.all(REGIONS.map((r) => fetchSubregions(r.name)));
+  return REGIONS.flatMap((r, i) => subs[i]
+    .filter((s) => s.count >= MIN_SUBREGION_PLACES)
+    .map((s) => `- [${r.name} ${s.label} 사우나, 찜질방](https://scola.kr/sauna/${r.slug}/${sigunguSlug(s.label)}): ${s.count}곳`));
+}
+
 export async function GET() {
-  const posts = await fetchPosts();
+  const [posts, places, subregions] = await Promise.all([fetchPosts(), fetchTopPlaces(), subregionLines()]);
+  const placeLines = places.map((p) => {
+    const facts = [p.road_address ?? p.address, p.is_24hours ? '24시간 운영' : null, p.admission_fee].filter(Boolean).join(', ');
+    return `- [${p.name}](https://scola.kr/place/${p.id})${facts ? `: ${facts}` : ''}`;
+  });
+  const extra = [
+    GUIDE,
+    subregions.length ? `## 시군구별 목록\n${subregions.join('\n')}` : '',
+    placeLines.length ? `## 방문자 리뷰가 많은 곳\n${placeLines.join('\n')}` : '',
+  ].filter(Boolean).join('\n\n');
   const lines = posts.map((p) => {
     const summary = (p.meta_description || p.excerpt || '').replace(/\s+/g, ' ').trim();
     return `- [${p.title}](https://scola.kr/posts/${p.slug})${summary ? `: ${summary}` : ''}`;
   });
-  const body = lines.length ? `${BASE}\n\n## 매거진\n${lines.join('\n')}\n` : `${BASE}\n`;
+  const body = `${BASE}\n\n${extra}${lines.length ? `\n\n## 매거진\n${lines.join('\n')}` : ''}\n`;
   return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 }
