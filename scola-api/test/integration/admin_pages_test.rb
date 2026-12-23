@@ -77,9 +77,10 @@ class AdminPagesTest < ActionDispatch::IntegrationTest
 
   test "prize venue added on the event edit form shows on the public event" do
     @event.update!(published: true)
-    patch "/admin/events/#{@event.id}", params: { event: { title: @event.title, prizes_attributes: { "1766400000000" => { place_id: @place.id, label: "입장권 1장" } } } }
+    patch "/admin/events/#{@event.id}", params: { event: { title: @event.title, prizes_attributes: { "1766400000000" => { place_id: @place.id, label: "입장권 1장", partner: "1" } } } }
     assert_redirected_to "/admin/events/#{@event.id}"
     get "/api/v1/event"
+    assert_equal [false, true], response.parsed_body["data"]["prizes"].map { |prize| prize["partner"] }
     assert_includes response.parsed_body["data"]["prizes"].map { |prize| prize["place_id"] }, @place.id
     before = @event.prizes.count
     patch "/admin/events/#{@event.id}", params: { event: { prizes_attributes: { "1766400000001" => { place_id: 999_999_999, label: "입장권 1장" } } } }

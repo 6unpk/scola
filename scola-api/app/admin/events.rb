@@ -4,7 +4,7 @@ ActiveAdmin.register Event do
   config.sort_order = "round_desc"
 
   permit_params :round, :title, :starts_at, :ends_at, :winners, :published, :prize_note,
-                prizes_attributes: %i[id place_id label _destroy]
+                prizes_attributes: %i[id place_id label partner _destroy]
 
   index do
     column("회차", :round)
@@ -31,6 +31,7 @@ ActiveAdmin.register Event do
       table_for resource.prizes.includes(:place) do
         column("장소") { |prize| link_to(prize.place.name, admin_place_path(prize.place_id)) }
         column("이용권") { |prize| prize.label }
+        column("공식 제휴") { |prize| prize.partner ? "예" : "" }
       end
     end
 
@@ -65,6 +66,7 @@ ActiveAdmin.register Event do
       f.has_many :prizes, allow_destroy: true, new_record: "업장 추가", heading: false do |prize|
         prize.input :place_id, label: "장소 번호 (scola.kr/place/ 뒤의 숫자)", as: :number
         prize.input :label, label: "이용권"
+        prize.input :partner, label: "스콜라 공식 제휴 뱃지 표시"
       end
     end
     f.actions

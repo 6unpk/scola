@@ -5,13 +5,13 @@ import Link from 'next/link';
 import styled, { keyframes } from 'styled-components';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
-import { Share2 } from 'lucide-react';
+import { BadgeCheck, Share2 } from 'lucide-react';
 import api from '@/lib/api';
 import { shareLink, SITE_URL } from '@/lib/share';
 import { useAuthStore } from '@/store/authStore';
 
 interface Row { rank: number; nickname: string | null; points: number; mine: boolean }
-interface Prize { place_id: number; name: string; thumbnail: string | null; region: string; label: string }
+interface Prize { place_id: number; name: string; thumbnail: string | null; region: string; label: string; partner?: boolean }
 interface EventData {
   round: number; title: string; starts_at: string; ends_at: string; winners: number; participants: number;
   prize_note: string | null; prizes: Prize[]; ranking: Row[]; me: { rank: number | null; points: number } | null;
@@ -109,6 +109,7 @@ const parts = (iso: string) => {
   return { year: p.year, day: `${p.month}.${p.day}` };
 };
 
+const Partner = styled.b`position:absolute;bottom:8px;left:8px;display:inline-flex;align-items:center;gap:3px;padding:5px 9px 5px 7px;border-radius:999px;background:${({ theme }) => theme.colors.primary};color:#fff;font-size:11px;font-weight:800;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,0.25);`;
 const Share = styled.button`display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;padding:14px;border:1.5px solid ${INK};border-radius:10px;background:#fff;color:${INK};font-size:15px;font-weight:800;cursor:pointer;transition:transform 0.15s;&:active{transform:scale(0.97);}`;
 
 export default function EventPage({ initial }: { initial: EventData | null }) {
@@ -208,6 +209,7 @@ export default function EventPage({ initial }: { initial: EventData | null }) {
                 <Thumb>
                   <img src={prize.thumbnail || '/place-placeholder.svg'} alt="" />
                   <span>{prize.region}</span>
+                  {prize.partner && <Partner><BadgeCheck size={13} strokeWidth={2.6} />스콜라 공식 제휴</Partner>}
                 </Thumb>
                 <CardBody>
                   <small>{prize.name}</small>

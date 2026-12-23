@@ -13,7 +13,7 @@ module Api
         my_index = current_user && rows.index { |id, _, _| id == current_user.id }
         prizes = event.prizes.includes(:place).order(:id).map do |prize|
           place = prize.place
-          { place_id: place.id, name: place.name, thumbnail: place.thumbnail, region: (place.road_address || place.address).to_s.split.first(2).join(" "), label: prize.label }
+          { place_id: place.id, name: place.name, thumbnail: place.thumbnail, region: (place.road_address || place.address).to_s.split.first(2).join(" "), label: prize.label, partner: prize.partner }
         end
         render json: { data: {
           round: event.round, title: event.title, starts_at: event.starts_at, ends_at: event.ends_at, winners: event.winners,
