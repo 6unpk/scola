@@ -11,6 +11,7 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import LazyImage from '@/components/ui/LazyImage';
 import PlaceCardItem from '@/components/place/PlaceCardItem';
+import { adClick, useSponsored } from '@/lib/sponsored';
 import PollCta from '@/components/community/PollCta';
 import api from '@/lib/api';
 import { shareLink, SITE_URL } from '@/lib/share';
@@ -99,6 +100,7 @@ export default function PostContent(
   { post, related = [], areas = [] }: { post: Post; related?: PostLink[]; areas?: AreaLink[] },
 ) {
   const router = useRouter();
+  const ads = useSponsored([`글:${post.id}`]);
   useEffect(() => { api.post(`/posts/${post.slug}/view`).catch(() => {}); }, [post.slug]);
   const formatDate = (d: string | null) => (d ? format(new Date(d), 'yyyy년 M월 d일', { locale: ko }) : '');
 
@@ -170,6 +172,13 @@ export default function PostContent(
       )}
 
       <ArticleWrap>
+        {ads.length > 0 && (
+          <RecoGrid style={{ marginBottom: 20 }}>
+            {ads.map((p) => (
+              <PlaceCardItem key={p.id} place={p} onClick={() => { adClick(p); router.push(`/place/${p.id}`); }} />
+            ))}
+          </RecoGrid>
+        )}
         <Body>
           {post.body ? (
             <ReactMarkdown remarkPlugins={[[remarkGfm, { singleTilde: false }]]}>{post.body}</ReactMarkdown>

@@ -53,10 +53,11 @@ const Badge = styled.span<{ $accent?: boolean }>`
   box-shadow: 0 2px 6px rgba(0,0,0,0.2);
 `;
 
-export function DetailBadges({ place }: { place: Pick<Place, 'has_layout' | 'has_details'> }) {
-  if (!place.has_layout && !place.has_details) return null;
+export function DetailBadges({ place }: { place: Pick<Place, 'has_layout' | 'has_details' | 'ad_id'> }) {
+  if (!place.has_layout && !place.has_details && !place.ad_id) return null;
   return (
     <Badges>
+      {place.ad_id && <Badge style={{ background: '#fff', color: '#0D0D0D', border: '1px solid rgba(13,13,13,0.2)' }}>광고</Badge>}
       {place.has_layout && <Badge $accent><Box size={11} strokeWidth={2.6} />3D 배치도</Badge>}
       {place.has_details && <Badge><ListChecks size={11} strokeWidth={2.6} />상세 정보</Badge>}
     </Badges>

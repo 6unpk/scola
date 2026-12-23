@@ -38,6 +38,8 @@ Rails.application.routes.draw do
   post 'app_events', to: 'api/v1/app_events#create'
   post 'partner_inquiries', to: 'api/v1/partner_inquiries#create'
   get 'api/v1/event', to: 'api/v1/events#show'
+  get 'api/v1/ads', to: 'api/v1/ads#index'
+  post 'api/v1/ads/:id/hit', to: 'api/v1/ads#hit'
   get 'api/v1/event_agreement', to: 'api/v1/event_agreements#show'
   post 'api/v1/event_agreement', to: 'api/v1/event_agreements#create'
 

@@ -5,7 +5,7 @@ class AdminPagesTest < ActionDispatch::IntegrationTest
   self.fixture_table_names = []
 
   PAGES = %w[/admin /admin/traffic /admin/site_search /admin/statistics /admin/data_quality?check=short_description
-             /admin/data_quality /admin/reviews /admin/review_comments /admin/reports /admin/users /admin/places /admin/posts /admin/place_suggestions /admin/events /admin/events/new /admin/partner_mail /admin/partner_inquiries /admin/partner_inquiries?scope=all /admin/event_agreements].freeze
+             /admin/data_quality /admin/reviews /admin/review_comments /admin/reports /admin/users /admin/places /admin/posts /admin/place_suggestions /admin/events /admin/events/new /admin/partner_mail /admin/partner_inquiries /admin/partner_inquiries?scope=all /admin/event_agreements /admin/ads /admin/ads/new].freeze
 
   setup do
     @admin = User.create!(email: "admin@example.com", password: "password123", name: "a", admin: true)

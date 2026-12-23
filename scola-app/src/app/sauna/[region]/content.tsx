@@ -7,6 +7,7 @@ import { ChevronRight, Map as MapIcon } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import PlaceCardItem from '@/components/place/PlaceCardItem';
+import { adClick, useSponsored, withSponsored } from '@/lib/sponsored';
 import LazyImage from '@/components/ui/LazyImage';
 import { REGIONS, type RegionInfo } from '@/data/regions';
 import type { Place } from '@/types/place';
@@ -91,10 +92,11 @@ const SubLink = styled(Link)`
 // ─── Component ──────────────────────────────────────────────────────────────────
 
 export default function RegionContent(
-  { region, places, subLinks, posts }:
-  { region: RegionInfo; places: Place[]; subLinks?: { href: string; label: string; count: number }[]; posts?: { slug: string; title: string }[] },
+  { region, places, subLinks, posts, adKeys }:
+  { region: RegionInfo; places: Place[]; adKeys?: string[]; subLinks?: { href: string; label: string; count: number }[]; posts?: { slug: string; title: string }[] },
 ) {
   const count = places.length;
+  const ads = useSponsored(adKeys ?? [region.name]);
   const heroImg = places.find((p) => p.thumbnail)?.thumbnail ?? null;
 
   const navRef = useRef<HTMLElement>(null);
@@ -185,8 +187,8 @@ export default function RegionContent(
           <Empty>아직 {region.name} 지역에 등록된 장소가 없습니다.</Empty>
         ) : (
           <Grid>
-            {places.map((p) => (
-              <CardLink key={p.id} href={`/place/${p.id}`} aria-label={`${p.name} - ${region.name} 사우나`}>
+            {withSponsored(ads, places).map((p) => (
+              <CardLink key={p.id} href={`/place/${p.id}`} onClick={() => adClick(p)} aria-label={`${p.name} - ${region.name} 사우나`}>
                 <PlaceCardItem place={p} onClick={() => {}} />
               </CardLink>
             ))}

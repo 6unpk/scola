@@ -9,6 +9,7 @@ import Checkbox from '@/components/ui/Checkbox';
 import Select from '@/components/ui/Select';
 import api from '@/lib/api';
 import { DetailBadges } from '@/components/place/PlaceCardItem';
+import { adClick, useSponsored, withSponsored } from '@/lib/sponsored';
 import LazyImage from '@/components/ui/LazyImage';
 import type { Place, PlacesResponse } from '@/types/place';
 import Link from 'next/link';
@@ -75,6 +76,7 @@ function SearchContent() {
   const [loading, setLoading] = useState(true);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const urlQuery = searchParams.get('q') ?? '';
+  const ads = useSponsored([...subOptions.filter((o) => subregion.includes(o.value)).map((o) => `${o.region} ${o.label}`), ...region, '검색']);
   useEffect(() => {
     logNextSearch.current = Boolean(urlQuery);
     setQuery(urlQuery);
@@ -275,8 +277,8 @@ function SearchContent() {
             ) : places.length === 0 ? (
               <EmptyState>조건에 맞는 장소가 없습니다.</EmptyState>
             ) : (
-              places.map((place) => (
-                <PlaceCard key={place.id} onClick={() => router.push(`/place/${place.id}`)}>
+              (page === 1 ? withSponsored(ads, places) : places).map((place) => (
+                <PlaceCard key={place.id} onClick={() => { adClick(place); router.push(`/place/${place.id}`); }}>
                   <CardThumb>
                     <LazyImage
                       src={place.thumbnail ?? '/place-placeholder.svg'}

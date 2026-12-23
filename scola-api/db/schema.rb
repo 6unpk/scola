@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_23_000000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_23_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -26,6 +26,21 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_23_000000) do
     t.index ["author_type", "author_id"], name: "index_active_admin_comments_on_author"
     t.index ["namespace"], name: "index_active_admin_comments_on_namespace"
     t.index ["resource_type", "resource_id"], name: "index_active_admin_comments_on_resource"
+  end
+
+  create_table "ads", force: :cascade do |t|
+    t.bigint "place_id", null: false
+    t.string "targets", default: [], null: false, array: true
+    t.date "starts_on", null: false
+    t.date "ends_on", null: false
+    t.integer "position", default: 1, null: false
+    t.boolean "active", default: true, null: false
+    t.text "memo"
+    t.integer "views_count", default: 0, null: false
+    t.integer "clicks_count", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["place_id"], name: "index_ads_on_place_id"
   end
 
   create_table "app_events", force: :cascade do |t|
@@ -419,6 +434,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_23_000000) do
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
   end
 
+  add_foreign_key "ads", "places"
   add_foreign_key "attendances", "lessons"
   add_foreign_key "attendances", "students"
   add_foreign_key "blocks", "users"

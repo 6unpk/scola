@@ -114,7 +114,7 @@ export default async function SigunguPage(
     <>
       <JsonLd data={itemListJsonLd} />
       <JsonLd data={breadcrumbJsonLd} />
-      <RegionContent region={regionInfo} places={places} posts={await postsForArea(`/sauna/${region}/${sigungu}`)} />
+      <RegionContent region={regionInfo} places={places} adKeys={[`${r.info.name} ${name}`, r.info.name]} posts={await postsForArea(`/sauna/${region}/${sigungu}`)} />
     </>
   );
 }

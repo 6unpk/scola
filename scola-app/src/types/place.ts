@@ -14,6 +14,7 @@ export interface Place {
   layout?: import('@/lib/layout').PlaceLayout | null;
   has_layout?: boolean;
   has_details?: boolean;
+  ad_id?: number;
   tips_preview?: string[];
   tips_count?: number;
   tips?: Record<string, string[]>;
