@@ -32,11 +32,12 @@ export async function indexablePlaceIds(): Promise<number[]> {
   return [...new Set(places.filter((p) => (p.visitor_review_count ?? 0) >= MIN_INDEX_REVIEWS).map((p) => p.id))];
 }
 
-export async function regionUrls(): Promise<string[]> {
+export async function regionUrls(): Promise<{ loc: string; lastmod?: string }[]> {
   const subs = await Promise.all(REGIONS.map((r) => fetchSubregions(r.name)));
-  return [`${SITE}/sauna`, ...REGIONS.flatMap((r, i) => [
-    `${SITE}/sauna/${r.slug}`,
-    ...subs[i].filter((s) => s.count >= MIN_SUBREGION_PLACES).map((s) => `${SITE}/sauna/${r.slug}/${sigunguSlug(s.label)}`),
+  const latest = (rows: { updated_at?: string }[]) => rows.map((s) => s.updated_at ?? '').sort().pop() || undefined;
+  return [{ loc: `${SITE}/sauna`, lastmod: latest(subs.flat()) }, ...REGIONS.flatMap((r, i) => [
+    { loc: `${SITE}/sauna/${r.slug}`, lastmod: latest(subs[i]) },
+    ...subs[i].filter((s) => s.count >= MIN_SUBREGION_PLACES).map((s) => ({ loc: `${SITE}/sauna/${r.slug}/${sigunguSlug(s.label)}`, lastmod: s.updated_at })),
   ])];
 }
 

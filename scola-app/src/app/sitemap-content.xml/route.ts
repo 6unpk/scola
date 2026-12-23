@@ -14,5 +14,6 @@ export async function GET() {
     `${SITE}/guide/japan`,
     `${SITE}/about`,
     `${SITE}/partners`,
+    `${SITE}/event`,
   ]);
 }

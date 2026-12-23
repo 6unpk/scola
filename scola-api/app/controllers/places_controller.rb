@@ -181,22 +181,25 @@ class PlacesController < ApplicationController
     where = patterns.map { "COALESCE(road_address, address) ILIKE ?" }.join(" OR ")
     addr2 = "split_part(COALESCE(road_address, address), ' ', 1) || ' ' || split_part(COALESCE(road_address, address), ' ', 2)"
 
-    rows = Place
+    grouped = Place
       .where("COALESCE(road_address, address) IS NOT NULL")
       .where(where, *patterns)
       .group(Arel.sql(addr2))
-      .count
+    rows = grouped.count
+    stamps = grouped.maximum(:updated_at)
 
     merged = Hash.new(0)
+    updated = {}
     rows.each do |prefix2, cnt|
       head, label = prefix2.to_s.split(" ", 2)
       next if label.blank?
       short = REGION_SHORT[head] || head
       merged[[short, label]] += cnt
+      updated[[short, label]] = [updated[[short, label]], stamps[prefix2]].compact.max
     end
 
     data = merged.sort_by { |_, cnt| -cnt }.map do |(short, label), cnt|
-      { value: "#{REGION_PREFIXES[short] || short} #{label}", region: short, label: label, count: cnt }
+      { value: "#{REGION_PREFIXES[short] || short} #{label}", region: short, label: label, count: cnt, updated_at: updated[[short, label]] }
     end
     render json: { data: data }
   end

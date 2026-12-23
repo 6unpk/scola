@@ -25,6 +25,7 @@ class RegionFilterTest < ActionDispatch::IntegrationTest
     rows = response.parsed_body["data"]
     haeundae = rows.find { |r| r["label"] == "해운대구" }
     assert_equal ["부산광역시 해운대구", "부산", 2], haeundae.values_at("value", "region", "count")
+    assert_equal Place.where("road_address LIKE ?", "%해운대구%").maximum(:updated_at).to_i, Time.zone.parse(haeundae["updated_at"]).to_i
     assert_equal %w[정식탕 줄임탕], names(subregion: haeundae["value"])
     assert_equal %w[정식탕 줄임탕], names(region: haeundae["value"])
   end

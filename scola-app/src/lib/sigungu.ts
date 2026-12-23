@@ -38,6 +38,7 @@ export interface PlaceRegionLinks {
 export const MIN_SUBREGION_PLACES = 5;
 
 export interface SubregionRow {
+  updated_at?: string;
   value: string;
   region: string;
   label: string;
