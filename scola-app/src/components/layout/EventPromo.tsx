@@ -100,7 +100,7 @@ export function EventFab() {
     <Fab $lift={pathname.startsWith('/place/') ? 80 : pathname.startsWith('/map') ? 124 : 16}>
       <FabLink href="/event" aria-label={`${event.title} 보러 가기`}>
         <Bubble>후기 쓰고 <em>이용권</em> 받기</Bubble>
-        <img src="/brand/shark/bath-sm.png" alt="" />
+        <img src="/brand/shark/bath-sm.webp" alt="" />
       </FabLink>
       <FabClose type="button" aria-label="이벤트 안내 닫기" onClick={close}><X size={12} /></FabClose>
     </Fab>
@@ -156,7 +156,7 @@ export function EventStrip() {
   return (
     <StripWrap>
       <Strip href="/event">
-        <img src="/brand/shark/bath-sm.png" alt="" />
+        <img src="/brand/shark/bath-sm.webp" alt="" />
         <StripText>
           <small>{event.title}</small>
           <strong>다녀온 후기 쓰고 사우나 이용권 받기</strong>

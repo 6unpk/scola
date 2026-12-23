@@ -107,10 +107,10 @@ const parts = (iso: string) => {
   return { year: p.year, day: `${p.month}.${p.day}` };
 };
 
-export default function EventPage() {
+export default function EventPage({ initial }: { initial: EventData | null }) {
   const token = useAuthStore((s) => s.token);
-  const [data, setData] = useState<EventData | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  const [data, setData] = useState<EventData | null>(initial);
+  const [loaded, setLoaded] = useState(Boolean(initial));
 
   useEffect(() => {
     api.get('/api/v1/event').then((res) => setData(res.data.data)).catch(() => {}).finally(() => setLoaded(true));
@@ -122,7 +122,7 @@ export default function EventPage() {
         <Navbar />
         <Hero style={{ flex: 1, paddingBottom: 64 }}>
           <HeroInner>
-            <Mascot src="/brand/shark/sleep.png" alt="" />
+            <Mascot src="/brand/shark/sleep.webp" alt="" />
             {loaded && <Title style={{ fontSize: 28 }}>다음 이벤트를 준비하고 있어요</Title>}
           </HeroInner>
         </Hero>
@@ -141,11 +141,11 @@ export default function EventPage() {
       <Navbar />
       <Hero>
         <HeroInner>
-          <Mascot src="/brand/shark/bath.png" alt="" />
-          <Prop src="/brand/steam.png" alt="" $t={6} $x="right:22px" $w={62} $r={8} />
-          <Prop src="/brand/milk.png" alt="" $t={128} $x="left:26px" $w={34} $r={-12} />
-          <Prop src="/brand/towel.png" alt="" $t={212} $x="left:14px" $w={58} $r={-8} />
-          <Prop src="/brand/sikhye.png" alt="" $t={92} $x="right:34px" $w={40} $r={10} />
+          <Mascot src="/brand/shark/bath.webp" alt="" />
+          <Prop src="/brand/steam.webp" alt="" $t={6} $x="right:22px" $w={62} $r={8} />
+          <Prop src="/brand/milk.webp" alt="" $t={128} $x="left:26px" $w={34} $r={-12} />
+          <Prop src="/brand/towel.webp" alt="" $t={212} $x="left:14px" $w={58} $r={-8} />
+          <Prop src="/brand/sikhye.webp" alt="" $t={92} $x="right:34px" $w={40} $r={10} />
           <Shout>상위 <em>{data.winners}</em>명에게 이용권!</Shout>
           <Title>{data.title}</Title>
           <DateRow>
@@ -181,11 +181,11 @@ export default function EventPage() {
           <FlowLine />
           <H2>이벤트는 이렇게 진행돼요</H2>
           <Steps>
-            <Step><img src="/brand/shark/write.png" alt="" /><p>다녀와서<br />후기 쓰기</p></Step>
+            <Step><img src="/brand/shark/write.webp" alt="" /><p>다녀와서<br />후기 쓰기</p></Step>
             <Arrow>30점</Arrow>
-            <Step><img src="/brand/shark/photo.png" alt="" /><p>사진 붙이면<br />20점 더</p></Step>
+            <Step><img src="/brand/shark/photo.webp" alt="" /><p>사진 붙이면<br />20점 더</p></Step>
             <Arrow>순위</Arrow>
-            <Step><img src="/brand/shark/star.png" alt="" /><p>상위 {data.winners}명<br />이용권</p></Step>
+            <Step><img src="/brand/shark/star.webp" alt="" /><p>상위 {data.winners}명<br />이용권</p></Step>
           </Steps>
         </Inner>
       </Flow>
@@ -208,7 +208,7 @@ export default function EventPage() {
                   <small>{prize.name}</small>
                   <strong>{prize.label}</strong>
                   <CardRow>
-                    <b><img src="/brand/egg.png" alt="" />순위권</b>
+                    <b><img src="/brand/egg.webp" alt="" />순위권</b>
                     <i><em>1</em>명</i>
                   </CardRow>
                 </CardBody>
@@ -216,7 +216,7 @@ export default function EventPage() {
               </Card>
             ))}
             <Recruit href="/partners#apply">
-              <img src="/brand/shark/mail.png" alt="" />
+              <img src="/brand/shark/mail.webp" alt="" />
               <div>
                 <strong>{data.prizes.length ? '참여 업장을 더 모으고 있어요' : '참여 업장을 모으고 있어요'}</strong>
                 <span>사장님이시라면 여기를 눌러 참여 문의를 남겨 주세요.</span>
@@ -232,12 +232,12 @@ export default function EventPage() {
                 <RankRow key={row.rank} $win={row.rank <= data.winners} $mine={row.mine}>
                   <b>{row.rank}</b>
                   <span>{row.nickname || '이름 없음'}</span>
-                  <em><img src="/brand/egg.png" alt="" />{row.points}</em>
+                  <em><img src="/brand/egg.webp" alt="" />{row.points}</em>
                 </RankRow>
               ))}
             </Ranks>
           ) : (
-            <Blank><img src="/brand/shark/search.png" alt="" />{state === '예정' ? '이벤트가 시작되면 여기에 순위가 나와요.' : '아직 후기를 쓴 분이 없어요. 지금 쓰면 1위예요.'}</Blank>
+            <Blank><img src="/brand/shark/search.webp" alt="" />{state === '예정' ? '이벤트가 시작되면 여기에 순위가 나와요.' : '아직 후기를 쓴 분이 없어요. 지금 쓰면 1위예요.'}</Blank>
           )}
           {state !== '종료' && <Write href="/reviews/write">다녀온 후기 쓰기</Write>}
 

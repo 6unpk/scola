@@ -24,6 +24,12 @@ ActiveAdmin.register_page "Partner Mail" do
         button("제목 복사", type: :button, "data-copy-text": "partner-mail-subject")
       end
 
+      panel "참여 동의서 전용 링크" do
+        para "이 업장만 열 수 있는 링크입니다. 참여하겠다고 회신한 업장에 메일로 보내 주세요.", style: "margin-bottom:8px;"
+        div(id: "partner-agreement-link", style: "font-size:13px;word-break:break-all;margin-bottom:10px;") { text_node EventAgreement.link(name, place&.id) }
+        button("링크 복사", type: :button, "data-copy-text": "partner-agreement-link")
+      end
+
       panel "본문" do
         div(style: "margin-bottom:14px;") do
           button("서식 포함 복사 (메일 작성창에 붙여넣기)", type: :button, "data-copy-html": "partner-mail-html", style: "margin-right:8px;")

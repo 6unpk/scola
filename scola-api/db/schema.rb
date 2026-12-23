@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_22_000001) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_23_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -66,6 +66,26 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_22_000001) do
     t.index ["place_id"], name: "index_bookmarks_on_place_id"
     t.index ["user_id", "place_id"], name: "index_bookmarks_on_user_id_and_place_id", unique: true
     t.index ["user_id"], name: "index_bookmarks_on_user_id"
+  end
+
+  create_table "event_agreements", force: :cascade do |t|
+    t.bigint "event_id"
+    t.bigint "place_id"
+    t.string "company", null: false
+    t.string "representative", null: false
+    t.string "business_number"
+    t.string "phone", null: false
+    t.string "email"
+    t.string "ticket", null: false
+    t.text "conditions"
+    t.string "delivery"
+    t.text "signature", null: false
+    t.text "terms", null: false
+    t.string "ip"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["event_id"], name: "index_event_agreements_on_event_id"
+    t.index ["place_id"], name: "index_event_agreements_on_place_id"
   end
 
   create_table "event_prizes", force: :cascade do |t|
@@ -405,6 +425,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_22_000001) do
   add_foreign_key "blocks", "users", column: "blocked_user_id"
   add_foreign_key "bookmarks", "places"
   add_foreign_key "bookmarks", "users"
+  add_foreign_key "event_agreements", "events"
+  add_foreign_key "event_agreements", "places"
   add_foreign_key "event_prizes", "events"
   add_foreign_key "event_prizes", "places"
   add_foreign_key "identities", "users"

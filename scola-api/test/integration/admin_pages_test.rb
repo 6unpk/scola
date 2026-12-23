@@ -5,7 +5,7 @@ class AdminPagesTest < ActionDispatch::IntegrationTest
   self.fixture_table_names = []
 
   PAGES = %w[/admin /admin/traffic /admin/site_search /admin/statistics /admin/data_quality?check=short_description
-             /admin/data_quality /admin/reviews /admin/review_comments /admin/reports /admin/users /admin/places /admin/posts /admin/place_suggestions /admin/events /admin/events/new /admin/partner_mail /admin/partner_inquiries /admin/partner_inquiries?scope=all].freeze
+             /admin/data_quality /admin/reviews /admin/review_comments /admin/reports /admin/users /admin/places /admin/posts /admin/place_suggestions /admin/events /admin/events/new /admin/partner_mail /admin/partner_inquiries /admin/partner_inquiries?scope=all /admin/event_agreements].freeze
 
   setup do
     @admin = User.create!(email: "admin@example.com", password: "password123", name: "a", admin: true)
@@ -91,6 +91,7 @@ class AdminPagesTest < ActionDispatch::IntegrationTest
     get "/admin/partner_mail", params: { name: @place.id }
     assert_includes response.body, "테스트탕 대표님께"
     assert_includes response.body, "[스콜라] 테스트탕 후기 이벤트 제휴 제안드립니다"
+    assert_includes CGI.unescapeHTML(response.body), EventAgreement.link("테스트탕", @place.id)
     get "/admin/partner_mail", params: { name: "테스트" }
     assert_includes response.body, "테스트탕 (서울 중구)"
     get "/admin/partner_mail", params: { name: "<b>탕</b>" }
@@ -107,6 +108,15 @@ class AdminPagesTest < ActionDispatch::IntegrationTest
     assert_response :success
     patch "/admin/partner_inquiries/#{@inquiry.id}", params: { partner_inquiry: { status: "contacted", note: "전화함" } }
     assert_equal %w[contacted 전화함], @inquiry.reload.values_at(:status, :note)
+  end
+
+  test "event agreement shows the signature and the agreed terms" do
+    agreement = EventAgreement.create!(company: "서명탕", representative: "김대표", phone: "010", ticket: "입장권 1장", terms: EventAgreement.terms_text,
+                                       signature: "data:image/png;base64,iVBORw0KGgo=")
+    get "/admin/event_agreements/#{agreement.id}"
+    assert_includes response.body, "서명탕 참여 동의서"
+    assert_includes response.body, "data:image/png;base64,iVBORw0KGgo="
+    assert_includes response.body, "참여 철회"
   end
 
   test "every page renders with google data" do
