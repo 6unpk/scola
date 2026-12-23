@@ -1,5 +1,5 @@
 ActiveAdmin.register_page "Partner Mail" do
-  menu priority: 6, label: "제휴 메일"
+  menu label: "제휴 메일", parent: "이벤트, 제휴", priority: 4
 
   content title: "제휴 메일" do
     query = params[:name].to_s.strip

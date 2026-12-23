@@ -1,5 +1,5 @@
 ActiveAdmin.register ReviewComment do
-  menu label: "커뮤니티 댓글", priority: 7
+  menu label: "커뮤니티 댓글", parent: "콘텐츠", priority: 3
   actions :index, :show, :destroy
 
   includes :user, :review

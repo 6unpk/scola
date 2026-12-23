@@ -1,5 +1,5 @@
 ActiveAdmin.register_page "Site Search" do
-  menu priority: 3, label: "사이트 내 검색"
+  menu label: "사이트 내 검색", parent: "분석", priority: 2
 
   content title: "사이트 내 검색" do
     days = AdminMetrics.days(params[:days])

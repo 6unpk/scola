@@ -1,5 +1,5 @@
 ActiveAdmin.register Place do
-  menu label: '장소', priority: 9
+  menu label: '장소', parent: "장소 관리", priority: 1
 
   permit_params :naver_place_id,
                 :name, :road_address, :naver_category,

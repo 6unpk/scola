@@ -350,4 +350,15 @@ ActiveAdmin.setup do |config|
   # You can switch to using Webpacker here.
   #
   # config.use_webpacker = true
+
+  config.comments_menu = false
+
+  config.namespace :admin do |admin|
+    admin.build_menu do |menu|
+      menu.add label: "분석", priority: 2
+      menu.add label: "장소 관리", priority: 3
+      menu.add label: "콘텐츠", priority: 4
+      menu.add label: "이벤트, 제휴", priority: 5
+    end
+  end
 end

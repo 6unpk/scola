@@ -1,5 +1,5 @@
 ActiveAdmin.register_page "Statistics" do
-  menu priority: 4, label: "장소 분석"
+  menu label: "장소 분석", parent: "분석", priority: 3
 
   content title: "장소 분석" do
     days = AdminMetrics.days(params[:days])

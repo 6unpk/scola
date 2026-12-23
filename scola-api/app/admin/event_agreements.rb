@@ -1,5 +1,5 @@
 ActiveAdmin.register EventAgreement do
-  menu label: "참여 동의서", priority: 7
+  menu label: "참여 동의서", parent: "이벤트, 제휴", priority: 2
   actions :index, :show, :destroy
   config.sort_order = "created_at_desc"
 

@@ -1,5 +1,5 @@
 ActiveAdmin.register Event do
-  menu label: "이벤트", priority: 6
+  menu label: "이벤트", parent: "이벤트, 제휴", priority: 1
   config.filters = false
   config.sort_order = "round_desc"
 

@@ -1,5 +1,5 @@
 ActiveAdmin.register PlaceSuggestion do
-  menu label: '정보 제보', priority: 3
+  menu label: '정보 제보', parent: "장소 관리", priority: 2
   actions :index, :show, :destroy
 
   scope('검토 대기', :pending, default: true) { |s| s.where(status: 'pending') }

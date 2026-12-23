@@ -1,5 +1,5 @@
 ActiveAdmin.register PartnerInquiry do
-  menu label: "제휴 문의", priority: 3
+  menu label: "제휴 문의", parent: "이벤트, 제휴", priority: 3
   actions :index, :show, :edit, :update, :destroy
   permit_params :status, :note
   config.sort_order = "created_at_desc"

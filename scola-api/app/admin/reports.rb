@@ -1,5 +1,5 @@
 ActiveAdmin.register Report do
-  menu label: "신고", priority: 7
+  menu label: "신고", parent: "콘텐츠", priority: 4
   actions :index
 
   includes :user, :target

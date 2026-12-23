@@ -1,5 +1,5 @@
 ActiveAdmin.register_page "Data Quality" do
-  menu priority: 5, label: "데이터 품질"
+  menu label: "데이터 품질", parent: "분석", priority: 4
 
   content title: "데이터 품질" do
     counts = PlaceQuality.counts

@@ -1,5 +1,5 @@
 ActiveAdmin.register Review do
-  menu label: "커뮤니티 글", priority: 7
+  menu label: "커뮤니티 글", parent: "콘텐츠", priority: 2
   actions :index, :show, :destroy
 
   includes :place, :user

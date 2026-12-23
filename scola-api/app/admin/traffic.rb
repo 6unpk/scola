@@ -1,5 +1,5 @@
 ActiveAdmin.register_page "Traffic" do
-  menu priority: 2, label: "유입과 SEO"
+  menu label: "유입과 SEO", parent: "분석", priority: 1
 
   content title: "유입과 SEO" do
     days = AdminMetrics.days(params[:days])

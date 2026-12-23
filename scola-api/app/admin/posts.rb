@@ -3,7 +3,7 @@ ActiveAdmin.register Post do
                 :category, :author_name, :published, :published_at,
                 :meta_title, :meta_description, :keywords
 
-  menu label: '게시글', priority: 6
+  menu label: '게시글', parent: "콘텐츠", priority: 1
 
   scope :all, default: true
   scope('CTR 낮은 글', show_count: false) { |posts| posts.where(slug: SearchConsole.low_ctr_post_slugs) }
