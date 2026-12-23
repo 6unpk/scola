@@ -116,7 +116,7 @@ class AdminPagesTest < ActionDispatch::IntegrationTest
     get "/admin/event_agreements/#{agreement.id}"
     assert_includes response.body, "서명탕 참여 동의서"
     assert_includes response.body, "data:image/png;base64,iVBORw0KGgo="
-    assert_includes response.body, "참여 철회"
+    assert_includes response.body, "제9조 (참여의 철회)"
   end
 
   test "every page renders with google data" do

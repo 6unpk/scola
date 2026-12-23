@@ -20,16 +20,16 @@ class EventAgreementsTest < ActionDispatch::IntegrationTest
     assert_equal "동의탕", data["company"]
     assert_equal EventAgreement::TERMS.size, data["terms"].size
 
-    valid = { key: key, name: "동의탕", place: place.id, company: "남의탕", representative: "김대표", phone: "010-1111-2222", ticket: "입장권 1장", delivery: "문자", signature: SIGNATURE, place_id: 999, agree: true }
+    valid = { key: key, name: "동의탕", place: place.id, company: "남의탕", representative: "김대표", phone: "010-1111-2222", ticket: "입장권 100장", business_number: "123", delivery: "문자", conditions: "평일", signature: SIGNATURE, place_id: 999, agree: true }
     assert_difference -> { ActionMailer::Base.deliveries.size }, 1 do
       post "/api/v1/event_agreement", params: valid
     end
     assert_response :created
     saved = EventAgreement.last
-    assert_equal [event.id, place.id, "문자", "동의탕"], [saved.event_id, saved.place_id, saved.delivery, saved.company]
+    assert_equal [event.id, place.id, nil, nil, nil, "입장권 1장", "동의탕"], [saved.event_id, saved.place_id, saved.delivery, saved.conditions, saved.business_number, saved.ticket, saved.company]
     post "/api/v1/event_agreement", params: valid.except(:key)
     assert_response :forbidden
-    assert_includes saved.terms, "7. 개인정보"
+    assert_includes saved.terms, "제10조 (개인정보의 수집과 이용)"
 
     post "/api/v1/event_agreement", params: valid.merge(agree: false)
     assert_response :unprocessable_entity

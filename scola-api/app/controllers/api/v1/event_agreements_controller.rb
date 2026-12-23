@@ -9,8 +9,8 @@ module Api
       def show
         render json: { data: {
           title: EventAgreement::TITLE,
+          preamble: EventAgreement::PREAMBLE,
           terms: EventAgreement::TERMS.map { |head, body| { head: head, body: body } },
-          deliveries: EventAgreement::DELIVERIES,
           event: Event.current&.title,
           company: @company
         } }
@@ -19,8 +19,8 @@ module Api
       def create
         return render json: { error: "동의 항목을 모두 확인해 주세요." }, status: :unprocessable_entity unless params[:agree].to_s == "true"
 
-        agreement = EventAgreement.new(params.permit(:representative, :business_number, :phone, :email, :ticket, :conditions, :delivery, :signature))
-        agreement.assign_attributes(company: @company, event: Event.current, place: Place.find_by(id: @place_id), terms: EventAgreement.terms_text, ip: request.remote_ip)
+        agreement = EventAgreement.new(params.permit(:representative, :phone, :email, :signature))
+        agreement.assign_attributes(company: @company, ticket: EventAgreement::TICKET, event: Event.current, place: Place.find_by(id: @place_id), terms: EventAgreement.terms_text, ip: request.remote_ip)
         return render json: { error: agreement.errors.full_messages.first }, status: :unprocessable_entity unless agreement.save
 
         begin

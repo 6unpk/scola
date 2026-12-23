@@ -9,8 +9,8 @@ import api from '@/lib/api';
 
 interface Sheet {
   title: string;
+  preamble: string;
   terms: { head: string; body: string }[];
-  deliveries: string[];
   event: string | null;
   company: string;
 }
@@ -26,9 +26,12 @@ const Head = styled.header`display:flex;align-items:center;gap:12px;margin-botto
   h1{margin-top:2px;font-size:24px;font-weight:900;line-height:1.3;}`;
 const Card = styled.section`margin-top:14px;padding:20px 18px;border-radius:12px;background:#fff;`;
 const H2 = styled.h2`margin-bottom:14px;font-size:17px;font-weight:900;`;
-const Terms = styled.ol`list-style:none;padding:0;display:flex;flex-direction:column;gap:14px;
-  li{font-size:14px;line-height:1.7;color:#4A423C;}
-  strong{display:block;font-size:14px;font-weight:800;color:${INK};}`;
+const Preamble = styled.p`margin-bottom:18px;padding-bottom:18px;border-bottom:1px solid ${SAND};font-size:14px;line-height:1.8;color:#4A423C;`;
+const Terms = styled.ol`list-style:none;padding:0;display:flex;flex-direction:column;gap:18px;
+  li{font-size:14px;line-height:1.8;color:#4A423C;white-space:pre-line;}
+  strong{display:block;margin-bottom:4px;font-size:14px;font-weight:800;color:${INK};}`;
+const Dated = styled.p`margin-bottom:14px;font-size:14px;line-height:1.8;color:#4A423C;
+  b{display:block;margin-top:6px;color:${INK};}`;
 const Field = styled.label`display:block;margin-top:14px;&:first-of-type{margin-top:0;}
   span{display:block;margin-bottom:6px;font-size:13px;font-weight:800;}
   em{font-style:normal;color:${({ theme }) => theme.colors.primary};}
@@ -60,12 +63,13 @@ export default function ApplyPage() {
   const [error, setError] = useState('');
   const [signed, setSigned] = useState(false);
   const [done, setDone] = useState<{ company: string; representative: string; at: string } | null>(null);
+  const today = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric' }).format(new Date());
   const canvas = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
 
   useEffect(() => {
     api.get('/api/v1/event_agreement', { params: invite }).then((res) => setSheet(res.data.data))
-      .catch((err) => setError(err.response?.data?.error || '동의서를 불러오지 못했어요. 새로 고침해 주세요.'));
+      .catch((err) => setError(err.response?.data?.error || '동의서를 불러오지 못하였습니다. 새로 고침하여 주십시오.'));
   }, [inviteKey]);
 
   useEffect(() => {
@@ -120,7 +124,7 @@ export default function ApplyPage() {
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!signed || !canvas.current) return setError('서명란에 서명해 주세요.');
+    if (!signed || !canvas.current) return setError('서명란에 서명하여 주십시오.');
     setState('sending');
     setError('');
     const form = Object.fromEntries(new FormData(e.currentTarget));
@@ -129,7 +133,7 @@ export default function ApplyPage() {
       setDone({ company: sheet?.company || '', representative: String(form.representative), at: new Date(res.data.data.signed_at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' }) });
       window.scrollTo(0, 0);
     } catch (err) {
-      setError((err as { response?: { data?: { error?: string } } }).response?.data?.error || '제출하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      setError((err as { response?: { data?: { error?: string } } }).response?.data?.error || '제출하지 못하였습니다. 잠시 후 다시 시도하여 주십시오.');
     }
     setState('idle');
   };
@@ -149,8 +153,8 @@ export default function ApplyPage() {
         {done ? (
           <Done>
             <img src="/brand/shark/bath-sm.webp" alt="" />
-            <h2>동의서가 접수됐습니다</h2>
-            <p>참여해 주셔서 감사합니다. 남겨 주신 연락처로 진행 일정을 안내해 드리겠습니다.</p>
+            <h2>동의서가 접수되었습니다</h2>
+            <p>이벤트에 참여하여 주셔서 감사합니다. 기재하신 연락처로 진행 일정을 안내하여 드리겠습니다.</p>
             <dl>
               <dt>업장명</dt><dd>{done.company}</dd>
               <dt>대표자</dt><dd>{done.representative}</dd>
@@ -160,53 +164,40 @@ export default function ApplyPage() {
         ) : sheet && (
           <form onSubmit={submit}>
             <Card>
-              <H2>참여 내용</H2>
+              <Preamble>{sheet.preamble}</Preamble>
               <Terms>
                 {sheet.terms.map((term, i) => (
-                  <li key={term.head}><strong>{i + 1}. {term.head}</strong>{term.body}</li>
+                  <li key={term.head}><strong>제{i + 1}조 ({term.head})</strong>{term.body}</li>
                 ))}
               </Terms>
             </Card>
 
             <Card>
-              <H2>업장 정보</H2>
+              <H2>업장 및 대표자 정보</H2>
               <Field><span>업장명 <em>*</em></span><input value={sheet.company} readOnly aria-readonly="true" style={{ background: '#F5F5F5' }} /></Field>
-              <Field><span>대표자 이름 <em>*</em></span><input name="representative" required maxLength={30} autoComplete="name" /></Field>
+              <Field><span>대표자 성명 <em>*</em></span><input name="representative" required maxLength={30} autoComplete="name" /></Field>
               <Field><span>연락처 <em>*</em></span><input name="phone" type="tel" required maxLength={30} autoComplete="tel" /></Field>
               <Field><span>이메일</span><input name="email" type="email" maxLength={100} autoComplete="email" /></Field>
-              <Field><span>사업자등록번호</span><input name="business_number" inputMode="numeric" maxLength={20} /></Field>
             </Card>
 
             <Card>
-              <H2>제공하실 이용권</H2>
-              <Field><span>이용권 <em>*</em></span><input name="ticket" defaultValue="입장권 1장" required maxLength={60} /></Field>
-              <Field><span>사용 조건</span><textarea name="conditions" maxLength={500} placeholder="예: 평일만 사용 가능, 2027년 3월 말까지" /></Field>
-              <Field>
-                <span>이용권 전달 방식</span>
-                <select name="delivery" defaultValue="">
-                  <option value="">나중에 정할게요</option>
-                  {sheet.deliveries.map((delivery) => <option key={delivery} value={delivery}>{delivery}</option>)}
-                </select>
-              </Field>
-            </Card>
-
-            <Card>
-              <H2>동의와 서명</H2>
-              <Check><input type="checkbox" required />위 참여 내용을 모두 읽었고 이에 동의합니다.</Check>
-              <Check><input type="checkbox" required />대표자 이름, 연락처, 이메일, 서명을 이벤트 진행 목적으로 수집하고 이용하는 데 동의합니다.</Check>
-              <div style={{ height: 16 }} />
+              <H2>동의 및 서명</H2>
+              <Check><input type="checkbox" required />본인은 위 동의서의 내용을 모두 확인하였으며 이에 동의합니다.</Check>
+              <Check><input type="checkbox" required />본인은 제10조에 따른 개인정보의 수집과 이용에 동의합니다.</Check>
+              <div style={{ height: 18 }} />
+              <Dated>위 내용을 확인하고 이벤트 참여에 동의하며, 이를 증명하기 위하여 아래에 서명합니다.<b>{today}</b></Dated>
               <Pad>
                 <canvas ref={canvas} onPointerDown={start} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} aria-label="서명란" />
-                {!signed && <p>여기에 손가락이나 마우스로 서명해 주세요</p>}
+                {!signed && <p>이곳에 서명하여 주십시오</p>}
               </Pad>
               <PadFoot>
                 <span>대표자 서명</span>
-                <button type="button" onClick={clear}>다시 쓰기</button>
+                <button type="button" onClick={clear}>다시 서명</button>
               </PadFoot>
             </Card>
 
             {error && <ErrorText>{error}</ErrorText>}
-            <Submit type="submit" disabled={state === 'sending'}>{state === 'sending' ? '제출하는 중' : '동의하고 제출하기'}</Submit>
+            <Submit type="submit" disabled={state === 'sending'}>{state === 'sending' ? '제출하는 중입니다' : '동의서 제출'}</Submit>
           </form>
         )}
         {!sheet && error && <ErrorText>{error}</ErrorText>}
