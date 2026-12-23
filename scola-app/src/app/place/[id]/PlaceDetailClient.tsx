@@ -583,7 +583,7 @@ export default function PlaceDetailClient({ place, regionLinks }: Props) {
               <SectionTitle><RiCoinLine size={14} /> 입장료</SectionTitle>
               {place.admission_fee && !hasPriceTiers && <p style={{ fontSize:16,fontWeight:800,marginBottom:8 }}>{place.admission_fee}</p>}
               {hasPriceTiers && Object.entries(place.price_tiers).map(([tier, price]) => <PriceRow key={tier}><span>{tier}</span><strong>{price as string}</strong></PriceRow>)}
-              {!hasPriceTiers && (place.price_info ?? []).map((line, i) => <p key={i} style={{ fontSize:13,color:'#616161',marginBottom:4 }}>{line}</p>)}
+              {!hasPriceTiers && (place.price_info ?? []).filter((line) => line !== place.admission_fee).map((line, i) => <p key={i} style={{ fontSize:13,color:'#616161',marginBottom:4 }}>{line}</p>)}
             </Card>
           )}
         </Sidebar>
