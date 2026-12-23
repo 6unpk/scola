@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import styled, { keyframes } from 'styled-components';
-import { X } from 'lucide-react';
+import { ChevronRight, X } from 'lucide-react';
 import api from '@/lib/api';
 
 interface LiveEvent { round: number; title: string; winners: number; starts_at: string; ends_at: string }
@@ -107,45 +107,26 @@ export function EventFab() {
   );
 }
 
-const StripWrap = styled.section`
-  padding: 20px 20px 0;
-  background: ${({ theme }) => theme.colors.white};
-`;
-
 const Strip = styled(Link)`
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 14px 18px 14px 8px;
-  border-radius: 16px;
+  display: block;
   background: #FBF6EC;
   color: #1F1A17;
   overflow: hidden;
   word-break: keep-all;
-  img { width: 96px; height: auto; flex-shrink: 0; animation: ${bob} 2.8s ease-in-out infinite; }
+  img { position: absolute; right: 16px; bottom: -22px; width: 112px; height: auto; animation: ${bob} 2.8s ease-in-out infinite; }
+  @media (min-width: ${({ theme }) => theme.breakpoints.md}) { img { right: max(40px, calc(50% - 560px)); bottom: -26px; width: 124px; } }
   @media (prefers-reduced-motion: reduce) { img { animation: none; } }
 `;
 
 const StripText = styled.div`
-  flex: 1;
-  min-width: 0;
-  small { display: block; font-size: 12px; font-weight: 800; color: ${({ theme }) => theme.colors.primary}; }
-  strong { display: block; margin-top: 2px; font-size: 17px; font-weight: 900; line-height: 1.35; }
-  span { display: block; margin-top: 4px; font-size: 13px; color: #5C524A; }
-`;
-
-const StripGo = styled.span`
-  flex-shrink: 0;
-  padding: 9px 14px;
-  border-radius: 999px;
-  background: #1F1A17;
-  color: #fff;
-  font-size: 13px;
-  font-weight: 800;
-  @media (max-width: 420px) { display: none; }
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px 132px 20px 20px;
+  @media (min-width: ${({ theme }) => theme.breakpoints.md}) { padding: 30px 160px 30px 20px; strong { font-size: 20px; } }
+  strong { display: flex; align-items: center; gap: 2px; font-size: 16px; white-space: nowrap; font-weight: 900; line-height: 1.35; }
+  span { display: block; margin-top: 4px; font-size: 13px; font-weight: 600; color: #5C524A; }
+  em { font-style: normal; font-weight: 800; color: ${({ theme }) => theme.colors.primary}; }
 `;
 
 export function EventStrip() {
@@ -154,16 +135,12 @@ export function EventStrip() {
   const end = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric' }).format(new Date(event.ends_at));
 
   return (
-    <StripWrap>
-      <Strip href="/event">
-        <img src="/brand/shark/bath-sm.webp" alt="" />
-        <StripText>
-          <small>{event.title}</small>
-          <strong>다녀온 후기 쓰고 사우나 이용권 받기</strong>
-          <span>{end}까지, 점수 높은 {event.winners}명에게 드려요</span>
-        </StripText>
-        <StripGo>자세히</StripGo>
-      </Strip>
-    </StripWrap>
+    <Strip href="/event">
+      <StripText>
+        <strong>후기 쓰고 사우나 이용권 받기 <ChevronRight size={20} strokeWidth={3} /></strong>
+        <span><em>{end}까지</em>, 점수 높은 {event.winners}명에게 드려요</span>
+      </StripText>
+      <img src="/brand/shark/bath-sm.webp" alt="" />
+    </Strip>
   );
 }

@@ -159,7 +159,7 @@ export default function EventPage({ initial }: { initial: EventData | null }) {
           <Tabs>
             <a href="#prizes">이용권</a>
             <a href="#rank">순위</a>
-            <a href="#rules">알아두실 점</a>
+            <a href="#rules">유의사항</a>
           </Tabs>
         </HeroInner>
         <div style={{ height: 28 }} />
@@ -241,7 +241,7 @@ export default function EventPage({ initial }: { initial: EventData | null }) {
           )}
           {state !== '종료' && <Write href="/reviews/write">다녀온 후기 쓰기</Write>}
 
-          <SectionHead id="rules">알아두실 점</SectionHead>
+          <SectionHead id="rules">유의사항</SectionHead>
           <Rules>
             <li>&quot;다녀왔어요&quot; 후기를 20자 이상 쓰면 30점, 사진을 붙이면 20점이 더 쌓여요. 댓글이나 추천으로 받은 점수는 세지 않아요.</li>
             <li>같은 장소의 후기는 한 번만 쓸 수 있고, 후기 점수는 하루 3건까지 쌓여요.</li>
