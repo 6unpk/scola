@@ -5,7 +5,9 @@ import Link from 'next/link';
 import styled, { keyframes } from 'styled-components';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import { Share2 } from 'lucide-react';
 import api from '@/lib/api';
+import { shareLink, SITE_URL } from '@/lib/share';
 import { useAuthStore } from '@/store/authStore';
 
 interface Row { rank: number; nickname: string | null; points: number; mine: boolean }
@@ -107,10 +109,13 @@ const parts = (iso: string) => {
   return { year: p.year, day: `${p.month}.${p.day}` };
 };
 
+const Share = styled.button`display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;padding:14px;border:1.5px solid ${INK};border-radius:10px;background:#fff;color:${INK};font-size:15px;font-weight:800;cursor:pointer;transition:transform 0.15s;&:active{transform:scale(0.97);}`;
+
 export default function EventPage({ initial }: { initial: EventData | null }) {
   const token = useAuthStore((s) => s.token);
   const [data, setData] = useState<EventData | null>(initial);
   const [loaded, setLoaded] = useState(Boolean(initial));
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     api.get('/api/v1/event').then((res) => setData(res.data.data)).catch(() => {}).finally(() => setLoaded(true));
@@ -240,6 +245,9 @@ export default function EventPage({ initial }: { initial: EventData | null }) {
             <Blank><img src="/brand/shark/search.webp" alt="" />{state === '예정' ? '이벤트가 시작되면 여기에 순위가 나와요.' : '아직 후기를 쓴 분이 없어요. 지금 쓰면 1위예요.'}</Blank>
           )}
           {state !== '종료' && <Write href="/reviews/write">다녀온 후기 쓰기</Write>}
+          <Share type="button" onClick={async () => { if ((await shareLink(`${SITE_URL}/event`, `${data?.title ?? '스콜라 후기 이벤트'} | 스콜라`)) === 'copied') { setCopied(true); setTimeout(() => setCopied(false), 2000); } }}>
+            <Share2 size={16} />{copied ? '링크를 복사했어요' : '친구에게 공유하기'}
+          </Share>
 
           <SectionHead id="rules">유의사항</SectionHead>
           <Rules>
