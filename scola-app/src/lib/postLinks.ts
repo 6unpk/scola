@@ -14,7 +14,7 @@ export async function fetchPostLinks(): Promise<PostLink[]> {
 }
 
 export function loadSubregions(): Promise<SubregionRow[][]> {
-  return Promise.all(REGIONS.map((r) => fetchSubregions(r.name)));
+  return Promise.all(REGIONS.map((r) => fetchSubregions(r.name).catch(() => [])));
 }
 
 export function areaLinks(title: string, subs: SubregionRow[][]): AreaLink[] {

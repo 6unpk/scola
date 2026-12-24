@@ -50,16 +50,12 @@ export function sigunguSlug(label: string): string {
 }
 
 export async function fetchSubregions(regionName: string): Promise<SubregionRow[]> {
-  try {
-    const res = await serverFetch(
-      `${API_BASE}/places/subregions?region=${encodeURIComponent(regionName)}`,
-      { next: { revalidate: 86400 } },
-    );
-    if (!res.ok) return [];
-    return (await res.json()).data ?? [];
-  } catch {
-    return [];
-  }
+  const res = await serverFetch(
+    `${API_BASE}/places/subregions?region=${encodeURIComponent(regionName)}`,
+    { next: { revalidate: 86400 } },
+  );
+  if (!res.ok) throw new Error(`subregions ${regionName} ${res.status}`);
+  return (await res.json()).data ?? [];
 }
 
 export async function resolvePlaceLinks(address: string | null): Promise<PlaceRegionLinks | null> {
@@ -71,7 +67,7 @@ export async function resolvePlaceLinks(address: string | null): Promise<PlaceRe
   let sigungu: PlaceRegionLinks['sigungu'] = null;
 
   if (tokens[1]) {
-    const subs = await fetchSubregions(region.name);
+    const subs = await fetchSubregions(region.name).catch(() => []);
     const match = subs.find((s) => s.label === tokens[1] && s.count >= MIN_SUBREGION_PLACES);
     if (match) sigungu = { slug: sigunguSlug(match.label), label: match.label };
   }

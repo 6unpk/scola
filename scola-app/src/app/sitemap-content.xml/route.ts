@@ -5,6 +5,7 @@ export const revalidate = 86400;
 
 export async function GET() {
   const posts = await fetchPostLinks();
+  if (posts.length === 0) throw new Error('sitemap-content: no posts');
   return urlset([
     SITE,
     `${SITE}/posts`,
