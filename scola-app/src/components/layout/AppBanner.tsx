@@ -11,7 +11,7 @@ const DISMISS_KEY = 'scola-app-banner-closed';
 const HIDE_FOR = 7 * 24 * 60 * 60 * 1000;
 const INSTALL_KEY = 'scola-app-install-sent';
 
-const track = (kind: string, path?: string) => api.post('/app_events', { kind, path }).catch(() => {});
+export const track = (kind: string, path?: string) => api.post('/app_events', { kind, path }).catch(() => {});
 
 const Bar = styled.div`
   display: flex;

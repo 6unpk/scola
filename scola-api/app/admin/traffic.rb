@@ -19,6 +19,18 @@ ActiveAdmin.register_page "Traffic" do
       end
     end
 
+    panel "이벤트 버튼 클릭" do
+      events = AppEvent.where(created_at: AdminMetrics.current(days))
+      before = AppEvent.where(created_at: AdminMetrics.previous(days)).group(:kind).count
+      now = events.group(:kind).count
+      labels = { "event_fab_click" => "하단 플로팅 버튼", "event_strip_click" => "홈 배너" }
+      text_node admin_kpis(labels.map { |kind, label| [label, number_with_delimiter(now.fetch(kind, 0)), AdminMetrics.delta(now.fetch(kind, 0), before.fetch(kind, 0))] })
+      table_for events.where(kind: "event_fab_click").group(:path).count.sort_by { |_, count| -count }.first(20) do
+        column("플로팅 버튼을 누른 페이지") { |path, _| path || "알 수 없음" }
+        column("클릭") { |_, count| number_with_delimiter(count) }
+      end
+    end
+
     columns do
       column do
         panel "유입원별 세션" do

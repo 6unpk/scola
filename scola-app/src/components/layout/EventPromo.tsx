@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import styled, { keyframes } from 'styled-components';
 import { ChevronRight, X } from 'lucide-react';
 import api from '@/lib/api';
+import { track } from './AppBanner';
 
 interface LiveEvent { round: number; title: string; winners: number; starts_at: string; ends_at: string }
 
@@ -98,8 +99,8 @@ export function EventFab() {
 
   return (
     <Fab $lift={pathname.startsWith('/place/') ? 80 : pathname.startsWith('/map') ? 124 : 16}>
-      <FabLink href="/event" aria-label={`${event.title} 보러 가기`}>
-        <Bubble>후기 쓰고 <em>이용권</em> 받기</Bubble>
+      <FabLink href="/event" onClick={() => track('event_fab_click', pathname)} aria-label={`${event.title} 보러 가기`}>
+        <Bubble>후기 1개만 써도 사우나가 <em>무료!</em></Bubble>
         <img src="/brand/shark/bath-sm.webp" alt="" />
       </FabLink>
       <FabClose type="button" aria-label="이벤트 안내 닫기" onClick={close}><X size={12} /></FabClose>
@@ -135,10 +136,10 @@ export function EventStrip() {
   const end = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric' }).format(new Date(event.ends_at));
 
   return (
-    <Strip href="/event">
+    <Strip href="/event" onClick={() => track('event_strip_click', '/')}>
       <StripText>
-        <strong>후기 쓰고 사우나 이용권 받기 <ChevronRight size={20} strokeWidth={3} /></strong>
-        <span><em>{end}까지</em>, 점수 높은 {event.winners}명에게 드려요</span>
+        <strong>후기 1개만 써도 사우나가 무료! <ChevronRight size={20} strokeWidth={3} /></strong>
+        <span><em>{end}까지</em>, 20자 후기면 참여돼요</span>
       </StripText>
       <img src="/brand/shark/bath-sm.webp" alt="" />
     </Strip>

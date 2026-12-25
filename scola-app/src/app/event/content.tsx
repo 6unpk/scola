@@ -91,6 +91,7 @@ const Recruit = styled(Link)`grid-column:1 / -1;display:flex;align-items:center;
   strong{display:block;font-size:16px;font-weight:900;}
   span{display:block;margin-top:4px;font-size:13px;line-height:1.6;color:#5C524A;}`;
 
+const Seats = styled.p`margin-bottom:10px;padding:14px 16px;border:2px solid ${INK};border-radius:10px;background:${BANANA};color:${INK};font-size:14px;font-weight:800;`;
 const Me = styled.p`margin-bottom:10px;padding:14px 16px;border-radius:10px;background:${INK};color:${CREAM};font-size:14px;font-weight:800;`;
 const Ranks = styled.ol`border-radius:10px;background:#fff;overflow:hidden;`;
 const RankRow = styled.li<{ $win: boolean; $mine: boolean }>`display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid ${SAND};background:${({ $mine }) => ($mine ? '#FFF6D8' : 'transparent')};&:last-child{border-bottom:none;}
@@ -138,6 +139,7 @@ export default function EventPage({ initial }: { initial: EventData | null }) {
   }
 
   const now = Date.now();
+  const open = data.participants < data.winners;
   const state = now < new Date(data.starts_at).getTime() ? '예정' : now > new Date(data.ends_at).getTime() ? '종료' : '진행중';
   const from = parts(data.starts_at);
   const to = parts(data.ends_at);
@@ -152,7 +154,7 @@ export default function EventPage({ initial }: { initial: EventData | null }) {
           <Prop src="/brand/milk.webp" alt="" $t={128} $x="left:26px" $w={34} $r={-12} />
           <Prop src="/brand/towel.webp" alt="" $t={212} $x="left:14px" $w={58} $r={-8} />
           <Prop src="/brand/sikhye.webp" alt="" $t={92} $x="right:34px" $w={40} $r={10} />
-          <Shout>상위 <em>{data.winners}</em>명에게 이용권!</Shout>
+          <Shout>후기 <em>1</em>개만 써도 사우나가 <em>무료!</em></Shout>
           <Title>{data.title}</Title>
           <DateRow>
             <State $on={state === '진행중'}>{state}</State>
@@ -174,9 +176,8 @@ export default function EventPage({ initial }: { initial: EventData | null }) {
       <Intro>
         <Inner>
           <IntroText>
-            다녀온 사우나, 찜질방 후기를 쓰면<br />
-            점수가 쌓이고<br />
-            기간이 끝났을 때 점수가 높은<br />
+            다녀온 사우나 후기, 20자면 돼요<br />
+            지금 쓰면 바로 순위에 올라가요<br />
             {data.winners}명에게 사우나 이용권을 드려요
           </IntroText>
         </Inner>
@@ -187,11 +188,11 @@ export default function EventPage({ initial }: { initial: EventData | null }) {
           <FlowLine />
           <H2>이벤트는 이렇게 진행돼요</H2>
           <Steps>
-            <Step><img src="/brand/shark/write.webp" alt="" /><p>다녀와서<br />후기 쓰기</p></Step>
-            <Arrow>30점</Arrow>
-            <Step><img src="/brand/shark/photo.webp" alt="" /><p>사진 붙이면<br />20점 더</p></Step>
+            <Step><img src="/brand/shark/write.webp" alt="" /><p>예전에 다녀온<br />곳도 OK</p></Step>
+            <Arrow>쓰기</Arrow>
+            <Step><img src="/brand/shark/photo.webp" alt="" /><p>20자 후기에<br />사진 한 장</p></Step>
             <Arrow>순위</Arrow>
-            <Step><img src="/brand/shark/star.webp" alt="" /><p>상위 {data.winners}명<br />이용권</p></Step>
+            <Step><img src="/brand/shark/star.webp" alt="" /><p>{data.winners}명에게<br />이용권</p></Step>
           </Steps>
         </Inner>
       </Flow>
@@ -232,6 +233,7 @@ export default function EventPage({ initial }: { initial: EventData | null }) {
           </Grid>
 
           <SectionHead id="rank">지금 순위</SectionHead>
+          {state === '진행중' && open && <Seats>지금 참여 {data.participants}명, 이용권은 {data.winners}장. 자리가 남았어요</Seats>}
           {data.me && <Me>{data.me.rank ? `내 순위 ${data.me.rank}위, ${data.me.points}점` : '아직 이번 회차 점수가 없어요. 후기를 쓰면 순위에 올라가요.'}</Me>}
           {data.ranking.length > 0 ? (
             <Ranks>
@@ -244,9 +246,9 @@ export default function EventPage({ initial }: { initial: EventData | null }) {
               ))}
             </Ranks>
           ) : (
-            <Blank><img src="/brand/shark/search.webp" alt="" />{state === '예정' ? '이벤트가 시작되면 여기에 순위가 나와요.' : '아직 후기를 쓴 분이 없어요. 지금 쓰면 1위예요.'}</Blank>
+            <Blank><img src="/brand/shark/search.webp" alt="" />{state === '예정' ? '이벤트가 시작되면 여기에 순위가 나와요.' : '아직 아무도 안 썼어요. 지금 쓰면 1위, 이대로 끝나면 당첨이에요.'}</Blank>
           )}
-          {state !== '종료' && <Write href="/reviews/write">다녀온 후기 쓰기</Write>}
+          {state !== '종료' && <Write href="/reviews/write">후기 쓰고 이용권 받기</Write>}
           <Share type="button" onClick={async () => { if ((await shareLink(`${SITE_URL}/event`, `${data?.title ?? '스콜라 후기 이벤트'} | 스콜라`)) === 'copied') { setCopied(true); setTimeout(() => setCopied(false), 2000); } }}>
             <Share2 size={16} />{copied ? '링크를 복사했어요' : '친구에게 공유하기'}
           </Share>

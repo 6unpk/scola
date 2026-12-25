@@ -15,6 +15,7 @@ class AdminPagesTest < ActionDispatch::IntegrationTest
     PlaceEvent.create!(place: @place, event_type: "call")
     PlaceEvent.create!(place: @place, event_type: "share")
     AppEvent.create!(kind: "banner_click", path: "/place/1")
+    AppEvent.create!(kind: "event_fab_click", path: "/posts/a")
     @inquiry = PartnerInquiry.create!(company: "문의탕", phone: "010-0000-0000", message: "문의")
     @event = Event.create!(round: 1, title: "후기 이벤트", starts_at: 1.day.ago, ends_at: 1.day.from_now, published: true)
     @event.prizes.create!(place: @place)
